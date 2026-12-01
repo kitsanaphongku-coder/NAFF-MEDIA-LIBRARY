@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 850" width="100%" height="100%" style="background:#ffffff; font-family:'TH Sarabun New','TH Sarabun PSK',sans-serif;">
+  <defs>
+    <style>
+      .title { font-size: 26px; font-weight: bold; fill: #000000; }
+      .box-title { font-size: 20px; font-weight: bold; fill: #000000; text-anchor: middle; dominant-baseline: middle; }
+      .item-text { font-size: 17px; fill: #000000; }
+      .head-text { font-size: 19px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .caption { font-size: 22px; font-weight: bold; fill: #000000; text-anchor: middle; }
+      .line-main { stroke: #000000; stroke-width: 2.5; stroke-linecap: round; }
+      .line-bone { stroke: #000000; stroke-width: 1.8; stroke-linecap: round; }
+      .box-rect { fill: #ffffff; stroke: #000000; stroke-width: 1.8; }
+      .triangle { fill: #ffffff; stroke: #000000; stroke-width: 2.2; }
+    </style>
+  </defs>
+
+  <!-- Title Top -->
+  <text x="250" y="45" class="title">3.2.3 แผนภูมิก้างปลาแสดงปัญหาระบบงานเดิม</text>
+
+  <!-- Fish Tail -->
+  <polygon points="120,430 50,380 50,480" class="triangle" />
+
+  <!-- Main Spine -->
+  <line x1="120" y1="430" x2="1260" y2="430" class="line-main" />
+
+  <!-- Fish Head (Big Triangle on right) -->
+  <polygon points="1260,280 1520,430 1260,580" class="triangle" />
+
+  <!-- Head Text inside Triangle -->
+  <text x="1375" y="395" class="head-text">ปัญหาการบริหารจัดการ</text>
+  <text x="1375" y="430" class="head-text">และสืบค้นสื่อประชาสัมพันธ์</text>
+  <text x="1375" y="465" class="head-text">ไม่มีประสิทธิภาพและล่าช้า</text>
+
+  <!-- ================= UPPER BONES ================= -->
+
+  <!-- Bone 1: ด้านบุคลากร -->
+  <!-- Box -->
+  <rect x="170" y="90" width="130" height="50" class="box-rect" />
+  <text x="235" y="117" class="box-title">ด้านบุคลากร</text>
+  <!-- Bone Line -->
+  <line x1="235" y1="140" x2="350" y2="430" class="line-bone" />
+  <!-- Items -->
+  <text x="245" y="190" class="item-text">- ส่งต่อไฟล์งานผ่านหลายช่องทาง</text>
+  <text x="260" y="225" class="item-text">- ข้อมูลและไฟล์งานเกิดความผิดพลาดง่าย</text>
+  <text x="275" y="260" class="item-text">- การตรวจสอบไฟล์งานเดิมล่าช้า</text>
+  <text x="290" y="295" class="item-text">- ประสานงานระหว่างแผนกไม่สะดวก</text>
+
+  <!-- Bone 2: ด้านงบประมาณและค่าใช้จ่าย -->
+  <!-- Box -->
+  <rect x="520" y="80" width="160" height="65" class="box-rect" />
+  <text x="600" y="103" class="box-title">ด้านงบประมาณ</text>
+  <text x="600" y="128" class="box-title">และค่าใช้จ่าย</text>
+  <!-- Bone Line -->
+  <line x1="600" y1="145" x2="710" y2="430" class="line-bone" />
+  <!-- Items -->
+  <text x="615" y="195" class="item-text">- เสียเวลาในการค้นหาและติดตามสื่อ</text>
+  <text x="630" y="230" class="item-text">- ค่าใช้จ่ายในการจัดเก็บไฟล์ซ้ำซ้อน</text>
+  <text x="645" y="265" class="item-text">- สิ้นเปลืองทรัพยากรจัดเก็บข้อมูล</text>
+
+  <!-- Bone 3: ด้านเครื่องมือและเทคโนโลยี -->
+  <!-- Box -->
+  <rect x="890" y="80" width="160" height="65" class="box-rect" />
+  <text x="970" y="103" class="box-title">ด้านเครื่องมือ</text>
+  <text x="970" y="128" class="box-title">และเทคโนโลยี</text>
+  <!-- Bone Line -->
+  <line x1="970" y1="145" x2="1080" y2="430" class="line-bone" />
+  <!-- Items -->
+  <text x="985" y="195" class="item-text">- ไม่มีเว็บไซต์คลังสื่อส่วนกลาง</text>
+  <text x="1000" y="230" class="item-text">- ไม่มีระบบพรีวิว (Preview) สื่อก่อนโหลด</text>
+  <text x="1015" y="265" class="item-text">- ไม่มีระบบค้นหาและกรองหมวดหมู่ออนไลน์</text>
+
+  <!-- ================= LOWER BONES ================= -->
+
+  <!-- Bone 4: ด้านขั้นตอนการทำงาน -->
+  <!-- Box -->
+  <rect x="520" y="680" width="150" height="65" class="box-rect" />
+  <text x="595" y="703" class="box-title">ด้านขั้นตอน</text>
+  <text x="595" y="728" class="box-title">การทำงาน</text>
+  <!-- Bone Line -->
+  <line x1="560" y1="430" x2="595" y2="680" class="line-bone" />
+  <!-- Items -->
+  <text x="370" y="520" class="item-text">- การขอและส่งมอบไฟล์มีหลายขั้นตอน</text>
+  <text x="390" y="555" class="item-text">- ตรวจสอบและค้นหาไฟล์ใช้เวลานาน</text>
+  <text x="410" y="590" class="item-text">- บันทึกชื่อและรายละเอียดไม่เป็นระบบ</text>
+  <text x="430" y="625" class="item-text">- ติดตามไฟล์สื่อย้อนหลังได้ยาก</text>
+
+  <!-- Bone 5: ด้านสภาพแวดล้อม -->
+  <!-- Box -->
+  <rect x="900" y="680" width="140" height="65" class="box-rect" />
+  <text x="970" y="703" class="box-title">ด้านสภาพ</text>
+  <text x="970" y="728" class="box-title">แวดล้อม</text>
+  <!-- Bone Line -->
+  <line x1="930" y1="430" x2="970" y2="680" class="line-bone" />
+  <!-- Items -->
+  <text x="740" y="530" class="item-text">- ไฟล์กระจายอยู่หลายเครื่องคอมพิวเตอร์</text>
+  <text x="760" y="565" class="item-text">- สื่อประชาสัมพันธ์ไม่เป็นปัจจุบัน</text>
+  <text x="780" y="600" class="item-text">- รองรับผู้ใช้งานพร้อมกันจำนวนมากได้ยาก</text>
+
+  <!-- Caption Bottom -->
+  <text x="800" y="805" class="caption">ภาพที่ 3.2 แผนภูมิก้างปลาแสดงปัญหาระบบงานเดิม</text>
+</svg>
+
