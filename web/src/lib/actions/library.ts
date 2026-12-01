@@ -1,0 +1,156 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin, requireProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+type CategoryTable = "categories" | "document_categories";
+
+export async function saveCategory(formData: FormData) {
+  await requireAdmin();
+  const kind = formData.get("kind") === "documents" ? "documents" : "media";
+  const table: CategoryTable = kind === "documents" ? "document_categories" : "categories";
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const idValue = String(formData.get("id") ?? "");
+  const id = idValue ? Number(idValue) : null;
+  const destination = kind === "documents" ? "/settings/categories?kind=documents" : "/settings/categories";
+  const separator = destination.includes("?") ? "&" : "?";
+
+  if (!name || name.length > 100 || description.length > 255 || (idValue && (!id || !Number.isInteger(id)))) {
+    redirect(`${destination}${separator}error=กรุณาตรวจสอบข้อมูลหมวดหมู่`);
+  }
+
+  const supabase = await createClient();
+  const result = id
+    ? await supabase.from(table).update({ name, description: description || null }).eq("id", id)
+    : await supabase.from(table).insert({ name, description: description || null });
+
+  if (result.error) {
+    const message = result.error.code === "23505" ? "มีชื่อหมวดหมู่นี้แล้ว" : `บันทึกหมวดหมู่ไม่สำเร็จ: ${result.error.message}`;
+    redirect(`${destination}${separator}error=${encodeURIComponent(message)}`);
+  }
+  revalidatePath("/settings/categories");
+  redirect(`${destination}${separator}saved=1`);
+}
+
+export async function deleteCategory(formData: FormData) {
+  await requireAdmin();
+  const kind = formData.get("kind") === "documents" ? "documents" : "media";
+  const table: CategoryTable = kind === "documents" ? "document_categories" : "categories";
+  const id = Number(formData.get("id"));
+  const destination = kind === "documents" ? "/settings/categories?kind=documents" : "/settings/categories";
+  const separator = destination.includes("?") ? "&" : "?";
+  if (!Number.isInteger(id) || id < 1) redirect(`${destination}${separator}error=หมวดหมู่ไม่ถูกต้อง`);
+
+  const supabase = await createClient();
+  const { error } = await supabase.from(table).delete().eq("id", id);
+  if (error) {
+    const message = error.code === "23503" ? "ยังมีไฟล์ใช้งานหมวดหมู่นี้อยู่" : `ลบหมวดหมู่ไม่สำเร็จ: ${error.message}`;
+    redirect(`${destination}${separator}error=${encodeURIComponent(message)}`);
+  }
+  revalidatePath("/settings/categories");
+  redirect(`${destination}${separator}saved=1`);
+}
+
+export async function changeFileStatus(formData: FormData) {
+  const profile = await requireProfile();
+  const kind = formData.get("kind") === "documents" ? "documents" : "media";
+  const table = kind === "documents" ? "documents" : "media_files";
+  const id = String(formData.get("id") ?? "");
+  const status: "draft" | "published" = formData.get("status") === "draft" ? "draft" : "published";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(`/${kind}?error=ไฟล์ไม่ถูกต้อง`);
+
+  const supabase = await createClient();
+  const { data: file, error: findError } = await supabase.from(table).select("id, uploaded_by").eq("id", id).maybeSingle();
+  if (findError) throw new Error(`โหลดข้อมูลไฟล์ไม่สำเร็จ: ${findError.message}`);
+  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=ไม่มีสิทธิ์จัดการไฟล์นี้`);
+
+  const { error } = await supabase.from(table).update({ status }).eq("id", id);
+  if (error) throw new Error(`เปลี่ยนสถานะไฟล์ไม่สำเร็จ: ${error.message}`);
+  revalidatePath(`/${kind}`);
+  revalidatePath("/dashboard");
+  redirect(`/${kind}?status=${status === "draft" ? "draft" : "published"}&saved=1`);
+}
+
+export async function updateLibraryFile(formData: FormData) {
+  const profile = await requireProfile();
+  const kind = formData.get("kind") === "documents" ? "documents" : "media";
+  const table = kind === "documents" ? "documents" : "media_files";
+  const categoryTable: CategoryTable = kind === "documents" ? "document_categories" : "categories";
+  const id = String(formData.get("id") ?? "");
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const categoryId = Number(formData.get("category_id"));
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !title || title.length > 180 || description.length > 5000 || !Number.isInteger(categoryId) || categoryId < 1) {
+    redirect(`/${kind}?error=กรุณาตรวจสอบข้อมูลไฟล์`);
+  }
+
+  const supabase = await createClient();
+  const { data: file, error: findError } = await supabase.from(table).select("id,uploaded_by").eq("id", id).maybeSingle();
+  if (findError) throw new Error(`โหลดข้อมูลไฟล์ไม่สำเร็จ: ${findError.message}`);
+  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=ไม่มีสิทธิ์แก้ไขไฟล์นี้`);
+  const { data: category, error: categoryError } = await supabase.from(categoryTable).select("id").eq("id", categoryId).maybeSingle();
+  if (categoryError) throw new Error(`ตรวจสอบหมวดหมู่ไม่สำเร็จ: ${categoryError.message}`);
+  if (!category) redirect(`/${kind}?error=ไม่พบหมวดหมู่ที่เลือก`);
+
+  const { error } = await supabase.from(table).update({ title, description: description || null, category_id: categoryId }).eq("id", id);
+  if (error) throw new Error(`บันทึกข้อมูลไฟล์ไม่สำเร็จ: ${error.message}`);
+  revalidatePath(`/${kind}`);
+  revalidatePath("/dashboard");
+  redirect(`/${kind}?saved=1`);
+}
+
+export async function deleteLibraryFile(formData: FormData) {
+  const profile = await requireProfile();
+  const kind = formData.get("kind") === "documents" ? "documents" : "media";
+  const table = kind === "documents" ? "documents" : "media_files";
+  const id = String(formData.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(`/${kind}?error=ไฟล์ไม่ถูกต้อง`);
+
+  const supabase = await createClient();
+  const { data: file, error: findError } = await supabase
+    .from(table)
+    .select("id, uploaded_by, stored_name")
+    .eq("id", id)
+    .maybeSingle();
+  if (findError) throw new Error(`โหลดข้อมูลไฟล์ไม่สำเร็จ: ${findError.message}`);
+  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=ไม่มีสิทธิ์ลบไฟล์นี้`);
+
+  const { error: storageError } = await supabase.storage.from("library").remove([file.stored_name]);
+  if (storageError) throw new Error(`ลบไฟล์จากคลังจัดเก็บไม่สำเร็จ: ${storageError.message}`);
+
+  const { error } = await supabase.from(table).delete().eq("id", id);
+  if (error) throw new Error(`ลบข้อมูลไฟล์ไม่สำเร็จ: ${error.message}`);
+  revalidatePath(`/${kind}`);
+  revalidatePath("/dashboard");
+  redirect(`/${kind}?saved=1`);
+}
+
+export async function getBatchDownloadLinks(
+  kind: "media" | "documents",
+  ids: string[],
+): Promise<{ files?: Array<{ name: string; url: string }>; error?: string }> {
+  await requireProfile();
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 10 || ids.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) {
+    return { error: "เลือกไฟล์ 1–10 รายการเพื่อดาวน์โหลดเป็น ZIP" };
+  }
+
+  const supabase = await createClient();
+  const result = kind === "media"
+    ? await supabase.from("media_files").select("id,original_name,stored_name,file_size").in("id", ids)
+    : await supabase.from("documents").select("id,original_name,stored_name,file_size").in("id", ids);
+  if (result.error) throw new Error(`เตรียมไฟล์ดาวน์โหลดไม่สำเร็จ: ${result.error.message}`);
+  if (result.data.length !== new Set(ids).size) return { error: "มีไฟล์ที่ไม่สามารถเข้าถึงได้ กรุณาเลือกใหม่" };
+  if (result.data.reduce((total, file) => total + file.file_size, 0) > 150 * 1024 * 1024) {
+    return { error: "ขนาดรวมเกิน 150 MB กรุณาเลือกไฟล์จำนวนน้อยลง" };
+  }
+
+  const files = await Promise.all(result.data.map(async (file) => {
+    const { data, error } = await supabase.storage.from("library").createSignedUrl(file.stored_name, 120);
+    if (error) throw new Error(`สร้างลิงก์ดาวน์โหลดไม่สำเร็จ: ${error.message}`);
+    return { name: file.original_name, url: data.signedUrl };
+  }));
+  return { files };
+}

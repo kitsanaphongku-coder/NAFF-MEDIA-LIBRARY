@@ -1,5 +1,13 @@
 # NAFF Media Library
 
+## เวอร์ชันออนไลน์: Next.js + Supabase + Vercel
+
+โฟลเดอร์ `web/` เป็นแอป Next.js สำหรับใช้งานบน Vercel และโฟลเดอร์ `supabase/` มี PostgreSQL schema, Row Level Security และ Storage policies สำหรับ Supabase เวอร์ชัน PHP/MySQL เดิมยังอยู่ในรากโครงการสำหรับใช้งานและอ้างอิงในเครื่อง แต่ข้อมูลและไฟล์ใน XAMPP จะไม่ถูกย้ายขึ้นออนไลน์อัตโนมัติ
+
+วิธีติดตั้งและ deploy เวอร์ชันออนไลน์ดูที่ [web/README.md](./web/README.md) โดยตั้งค่า Vercel Root Directory เป็น `web` และตั้ง Supabase GitHub integration ให้ใช้ working directory `.` (ราก repository) เพื่อให้พบโฟลเดอร์ `supabase/`
+
+---
+
 ระบบจัดเก็บและจัดการสื่อประชาสัมพันธ์ บริษัท NAFF พัฒนาด้วย PHP 8.2+, MySQL/MariaDB, HTML, CSS, JavaScript และ Bootstrap 5 สำหรับใช้งานบน XAMPP
 
 ## ความสามารถ

@@ -1,0 +1,15 @@
+project_id = "naff-media-library"
+
+[api]
+enabled = true
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
