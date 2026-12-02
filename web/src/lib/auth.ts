@@ -5,13 +5,14 @@ import { createClient } from "@/lib/supabase/server";
 
 export const getProfile = cache(async function getProfile(): Promise<Profile | null> {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return null;
+  const { data, error: authError } = await supabase.auth.getClaims();
+  const userId = data?.claims.sub;
+  if (authError || typeof userId !== "string") return null;
 
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("id, email, name, role, is_active")
-    .eq("id", user.id)
+    .eq("id", userId)
     .maybeSingle();
 
   if (error) throw new Error(`โหลดข้อมูลบัญชีไม่สำเร็จ: ${error.message}`);
