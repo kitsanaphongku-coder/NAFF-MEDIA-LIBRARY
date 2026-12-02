@@ -1,4 +1,4 @@
-import { createStaffUser, resetUserPassword, updateUserAccess } from "@/lib/actions/users";
+import { createStaffUser, deleteUserAccount, resetUserPassword, updateUserAccess } from "@/lib/actions/users";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -6,10 +6,10 @@ import type { Profile } from "@/lib/types";
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string; passwordChanged?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; passwordChanged?: string; deleted?: string }>;
 }) {
   await requireAdmin();
-  const { error, saved, passwordChanged } = await searchParams;
+  const { error, saved, passwordChanged, deleted } = await searchParams;
   const supabase = await createClient();
   const { data, error: queryError } = await supabase
     .from("profiles")
@@ -24,6 +24,7 @@ export default async function UsersPage({
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {saved && <div className="alert alert-success" role="status">บันทึกเรียบร้อยแล้ว</div>}
       {passwordChanged && <div className="alert alert-success" role="status">เปลี่ยนรหัสผ่านผู้ใช้เรียบร้อยแล้ว</div>}
+      {deleted && <div className="alert alert-success" role="status">ลบบัญชีแล้ว โดยไฟล์และเอกสารยังคงอยู่</div>}
       <section className="panel form-panel">
         <div className="panel-heading"><div><h2>เพิ่มเจ้าหน้าที่</h2><p>บัญชีใหม่จะได้รับสิทธิ์เจ้าหน้าที่</p></div></div>
         <form action={createStaffUser} className="form-stack">
@@ -50,6 +51,15 @@ export default async function UsersPage({
                     <label>ยืนยันรหัสผ่านใหม่<input type="password" name="confirmation" autoComplete="new-password" minLength={8} required /></label>
                     <p className="file-help">แจ้งรหัสผ่านใหม่ให้ผู้ใช้ผ่านช่องทางส่วนตัว</p>
                     <button className="button button-secondary button-small" type="submit">ตั้งรหัสผ่านใหม่</button>
+                  </form>
+                </details>
+                <details className="inline-edit">
+                  <summary>ลบบัญชี</summary>
+                  <p className="file-help">ลบถาวรและย้อนกลับไม่ได้ ไฟล์และเอกสารจะยังอยู่ แต่ข้อมูลผู้อัปโหลดจะถูกล้าง พิมพ์อีเมลบัญชีเพื่อยืนยัน</p>
+                  <form action={deleteUserAccount} className="form-stack">
+                    <input type="hidden" name="id" value={user.id} />
+                    <label>อีเมลยืนยัน<input type="email" name="confirmation_email" autoComplete="off" required /></label>
+                    <button className="button button-danger button-small" type="submit">ยืนยันลบบัญชี</button>
                   </form>
                 </details>
               </td>

@@ -71,6 +71,58 @@ export async function resetUserPassword(formData: FormData) {
   redirect("/settings/users?passwordChanged=1");
 }
 
+export async function deleteUserAccount(formData: FormData) {
+  const adminProfile = await requireAdmin();
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    redirect(`/settings/users?error=${encodeURIComponent("ตั้งค่า Supabase Admin key ใน Vercel ก่อนลบบัญชี")}`);
+  }
+
+  const id = String(formData.get("id") ?? "");
+  const confirmationEmail = String(formData.get("confirmation_email") ?? "").trim().toLowerCase();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    redirect(`/settings/users?error=${encodeURIComponent("บัญชีไม่ถูกต้อง")}`);
+  }
+  if (id === adminProfile.id) {
+    redirect(`/settings/users?error=${encodeURIComponent("ไม่สามารถลบบัญชีแอดมินที่กำลังเข้าสู่ระบบ")}`);
+  }
+
+  const supabase = await createClient();
+  const { data: target, error: targetError } = await supabase
+    .from("profiles")
+    .select("id,email,role,is_active")
+    .eq("id", id)
+    .maybeSingle();
+  if (targetError) throw new Error(`ตรวจสอบบัญชีไม่สำเร็จ: ${targetError.message}`);
+  if (!target) redirect(`/settings/users?error=${encodeURIComponent("ไม่พบบัญชีนี้")}`);
+  if (confirmationEmail !== target.email.toLowerCase()) {
+    redirect(`/settings/users?error=${encodeURIComponent("อีเมลยืนยันไม่ตรงกับบัญชีที่เลือก")}`);
+  }
+
+  if (target.role === "admin" && target.is_active) {
+    const { count, error: countError } = await supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "admin")
+      .eq("is_active", true);
+    if (countError) throw new Error(`ตรวจสอบผู้ดูแลระบบไม่สำเร็จ: ${countError.message}`);
+    if ((count ?? 0) <= 1) {
+      redirect(`/settings/users?error=${encodeURIComponent("ต้องมีผู้ดูแลระบบที่เปิดใช้งานอย่างน้อยหนึ่งบัญชี")}`);
+    }
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.deleteUser(id, false);
+  if (error) {
+    redirect(`/settings/users?error=${encodeURIComponent(`ลบบัญชีไม่สำเร็จ: ${error.message}`)}`);
+  }
+
+  revalidatePath("/settings/users");
+  revalidatePath("/dashboard");
+  revalidatePath("/media");
+  revalidatePath("/documents");
+  redirect("/settings/users?deleted=1");
+}
+
 export async function updateUserAccess(formData: FormData) {
   const adminProfile = await requireProfile();
   if (adminProfile.role !== "admin") redirect("/dashboard");

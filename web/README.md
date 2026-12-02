@@ -32,7 +32,7 @@ Import the GitHub repository in Vercel and set **Root Directory** to `web`. Add 
 
 In Supabase Authentication → URL Configuration, set the production site URL and add the Vercel preview/deployment URLs to the redirect allow list as needed.
 
-Users who forget their password must contact an administrator. An active administrator can set a new password for an account from **Settings → Users**; the admin API key is used only on the server.
+Users who forget their password must contact an administrator. An active administrator can set a new password or delete an account from **Settings → Users**; deleting an account preserves its media and documents while clearing their uploader reference. The admin API key is used only on the server.
 
 ## Features and data migration
 
