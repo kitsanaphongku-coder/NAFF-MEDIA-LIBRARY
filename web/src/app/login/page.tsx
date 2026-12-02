@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { signIn } from "@/lib/actions/auth";
 import { getProfile } from "@/lib/auth";
 
@@ -23,6 +24,7 @@ export default async function LoginPage({
           <label>รหัสผ่าน<input type="password" name="password" autoComplete="current-password" required /></label>
           <button className="button button-primary button-wide" type="submit">เข้าสู่ระบบ <span aria-hidden="true">→</span></button>
         </form>
+        <p className="muted small"><Link className="text-link" href="/forgot-password">ลืมรหัสผ่าน?</Link></p>
         <p className="muted small">หากยังไม่มีบัญชี ให้ติดต่อผู้ดูแลระบบ</p>
       </section>
     </main>

@@ -33,6 +33,8 @@ Import the GitHub repository in Vercel and set **Root Directory** to `web`. Add 
 
 In Supabase Authentication → URL Configuration, set the production site URL and add the Vercel preview/deployment URLs to the redirect allow list as needed.
 
+For password recovery, set the production site URL to the deployed origin (for example, `https://naff-media-library.vercel.app`) and add the exact redirect URL `https://naff-media-library.vercel.app/reset-password` to the allow list. Users can request a recovery email from the **Forgot password?** link on the sign-in page; use that link rather than sending recovery emails from the dashboard so the email returns to the reset form. Local recovery links require the local development server to be running.
+
 ## Features and data migration
 
 The web app provides sign-in, role-aware dashboard, media/document libraries, private uploads up to 50 MB, draft/publish workflow, category management, and admin user management. RLS policies enforce active-user, owner, and administrator access. Supabase Storage keeps uploaded objects private and serves them through short-lived signed URLs.
