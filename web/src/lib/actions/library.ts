@@ -147,10 +147,22 @@ export async function getBatchDownloadLinks(
     return { error: "ขนาดรวมเกิน 150 MB กรุณาเลือกไฟล์จำนวนน้อยลง" };
   }
 
-  const files = await Promise.all(result.data.map(async (file) => {
-    const { data, error } = await supabase.storage.from("library").createSignedUrl(file.stored_name, 120);
-    if (error) throw new Error(`สร้างลิงก์ดาวน์โหลดไม่สำเร็จ: ${error.message}`);
-    return { name: file.original_name, url: data.signedUrl };
-  }));
+  const { data: signedFiles, error: signedError } = await supabase.storage
+    .from("library")
+    .createSignedUrls(result.data.map((file) => file.stored_name), 120);
+  if (signedError) throw new Error(`สร้างลิงก์ดาวน์โหลดไม่สำเร็จ: ${signedError.message}`);
+
+  const signedUrlByPath = new Map<string, string>();
+  for (const signedFile of signedFiles) {
+    if (signedFile.error || !signedFile.path || !signedFile.signedUrl) {
+      throw new Error(`สร้างลิงก์ดาวน์โหลดไม่สำเร็จ: ${signedFile.error ?? "ไม่พบลิงก์"}`);
+    }
+    signedUrlByPath.set(signedFile.path, signedFile.signedUrl);
+  }
+  const files = result.data.map((file) => {
+    const url = signedUrlByPath.get(file.stored_name);
+    if (!url) throw new Error(`ไม่พบลิงก์ดาวน์โหลด ${file.original_name}`);
+    return { name: file.original_name, url };
+  });
   return { files };
 }

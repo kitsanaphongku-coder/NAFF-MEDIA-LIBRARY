@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -62,8 +63,8 @@ export default function ResetPasswordPage() {
   return (
     <main className="auth-shell">
       <section className="auth-panel">
-        <span className="brand-mark auth-mark">N</span>
-        <p className="eyebrow">MEDIA LIBRARY</p>
+        <Image className="auth-logo" src="/naff-logo.png" alt="NAFF" width={104} height={104} priority />
+        <p className="eyebrow">NAFF MEDIA LIBRARY</p>
         <h1>ตั้งรหัสผ่านใหม่</h1>
         {status === "checking" && <p className="muted">กำลังตรวจสอบลิงก์...</p>}
         {status === "invalid" && (

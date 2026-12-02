@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { requestPasswordReset } from "@/lib/actions/auth";
 
 export default async function ForgotPasswordPage({
@@ -11,8 +12,8 @@ export default async function ForgotPasswordPage({
   return (
     <main className="auth-shell">
       <section className="auth-panel">
-        <span className="brand-mark auth-mark">N</span>
-        <p className="eyebrow">MEDIA LIBRARY</p>
+        <Image className="auth-logo" src="/naff-logo.png" alt="NAFF" width={104} height={104} priority />
+        <p className="eyebrow">NAFF MEDIA LIBRARY</p>
         <h1>รีเซ็ตรหัสผ่าน</h1>
         <p className="muted">กรอกอีเมลบัญชีของคุณเพื่อรับลิงก์ตั้งรหัสผ่านใหม่</p>
         {error && <div className="alert alert-error" role="alert">{error}</div>}

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import Image from "next/image";
 import { changeFileStatus, deleteLibraryFile } from "@/lib/actions/library";
 import { BatchDownload } from "@/components/batch-download";
+import { FilePreview } from "@/components/file-preview";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, LibraryFile, Profile } from "@/lib/types";
 
@@ -62,6 +62,18 @@ export async function LibraryPage({
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
   const visibleCount = status === "published" ? publishedCountResult.count ?? 0 : draftCountResult.count ?? 0;
   const canManage = (file: LibraryFile) => profile.role === "admin" || file.uploaded_by === profile.id;
+  const signedUrlResult = files.length > 0
+    ? await supabase.storage.from("library").createSignedUrls(files.map((file) => file.stored_name), 300)
+    : { data: [], error: null };
+  if (signedUrlResult.error) throw new Error(`สร้างลิงก์ไฟล์ใน${title}ไม่สำเร็จ: ${signedUrlResult.error.message}`);
+
+  const signedUrlByPath = new Map<string, string>();
+  for (const signedFile of signedUrlResult.data) {
+    if (signedFile.error || !signedFile.path || !signedFile.signedUrl) {
+      throw new Error(`สร้างลิงก์ไฟล์ ${signedFile.path ?? ""} ไม่สำเร็จ: ${signedFile.error ?? "ไม่พบลิงก์"}`);
+    }
+    signedUrlByPath.set(signedFile.path, signedFile.signedUrl);
+  }
 
   return (
     <>
@@ -85,17 +97,13 @@ export async function LibraryPage({
         <div className="panel empty-state"><h2>{status === "draft" ? "ยังไม่มีไฟล์แบบร่าง" : "ไม่พบไฟล์ในคลัง"}</h2><p>{status === "draft" ? "ไฟล์ที่บันทึกเป็นแบบร่างจะแสดงที่นี่" : "ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์แรก"}</p><Link className="button button-secondary" href="/upload">{uploadLabel}</Link></div>
       ) : (
         <section className="media-grid">
-          {await Promise.all(files.map(async (file) => {
-            const { data: signed, error: signedError } = await supabase.storage.from("library").createSignedUrl(file.stored_name, 300);
-            if (signedError) throw new Error(`สร้างลิงก์ไฟล์ไม่สำเร็จ: ${signedError.message}`);
-            const image = file.mime_type.startsWith("image/");
-            const video = file.mime_type === "video/mp4";
+          {files.map((file) => {
+            const signedUrl = signedUrlByPath.get(file.stored_name);
+            if (!signedUrl) throw new Error(`ไม่พบลิงก์ไฟล์ ${file.original_name}`);
             return (
               <article className="media-card" key={file.id}>
                 <label className="batch-select"><input className="batch-file-checkbox" type="checkbox" value={file.id} /><span>เลือกไฟล์</span></label>
-                <a className="media-card-preview" href={signed.signedUrl} target="_blank" rel="noreferrer">
-                  {image ? <Image src={signed.signedUrl} alt={file.title} width={600} height={400} unoptimized /> : video ? <video src={signed.signedUrl} muted preload="metadata" /> : (file.mime_type === "application/pdf" ? "PDF" : file.original_name.split(".").pop()?.toUpperCase())}
-                </a>
+                <FilePreview fileId={file.id} signedUrl={signedUrl} title={file.title} originalName={file.original_name} mimeType={file.mime_type} fileSize={file.file_size} />
                 <div className="media-card-body">
                   <h2 title={file.title}>{file.title}</h2>
                   {status === "draft" && <span className="draft-badge">แบบร่าง</span>}
@@ -103,7 +111,7 @@ export async function LibraryPage({
                   <p title={file.original_name}>{file.original_name}</p>
                   <div className="media-meta"><span>{(file.file_size / 1048576).toFixed(2)} MB</span><time dateTime={file.created_at}>{new Date(file.created_at).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok" })}</time></div>
                   <div className="media-actions">
-                    <a className="button button-quiet button-small" href={signed.signedUrl} download={file.original_name}>ดาวน์โหลด</a>
+                    <a className="button button-quiet button-small" href={signedUrl} download={file.original_name}>ดาวน์โหลด</a>
                     {canManage(file) && (
                       <>
                         <Link className="button button-quiet button-small" href={`/edit/${kind}/${file.id}`}>แก้ไข</Link>
@@ -115,7 +123,7 @@ export async function LibraryPage({
                 </div>
               </article>
             );
-          }))}
+          })}
         </section>
       )}
       <p className="muted results-note">แสดง {files.length} จาก {visibleCount} ไฟล์สูงสุด 100 รายการ</p>

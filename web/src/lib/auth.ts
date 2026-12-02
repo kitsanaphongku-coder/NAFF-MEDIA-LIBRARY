@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { Profile } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 
-export async function getProfile(): Promise<Profile | null> {
+export const getProfile = cache(async function getProfile(): Promise<Profile | null> {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return null;
@@ -16,7 +17,7 @@ export async function getProfile(): Promise<Profile | null> {
   if (error) throw new Error(`โหลดข้อมูลบัญชีไม่สำเร็จ: ${error.message}`);
   if (!profile || !profile.is_active) return null;
   return profile as Profile;
-}
+});
 
 export async function requireProfile(): Promise<Profile> {
   const profile = await getProfile();

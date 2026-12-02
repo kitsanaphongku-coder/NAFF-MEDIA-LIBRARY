@@ -31,19 +31,16 @@ function formattedDate(value: string) {
 }
 
 function StatIcon({ kind }: { kind: "media" | "document" | "category" | "users" | "uploads" }) {
-  if (kind === "media") {
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13.5 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5L13.5 3Z" /><path d="M13 3v7h7M8 14h8M8 17.5h8" /></svg>;
-  }
-  if (kind === "document") {
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg>;
+  if (kind === "media" || kind === "document") {
+    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z" /><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8" /></svg>;
   }
   if (kind === "category") {
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-11Z" /><path d="M3.5 10h17" /></svg>;
+    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9l-.8-1.2A2 2 0 0 0 9.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" /></svg>;
   }
   if (kind === "users") {
-    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20v-1.4A5.6 5.6 0 0 1 8.4 13h1.2a5.6 5.6 0 0 1 5.6 5.6V20H2.8ZM16 4.8a3.5 3.5 0 0 1 0 6.7M17 13.2a5.6 5.6 0 0 1 4.2 5.4V20h-3" /></svg>;
+    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
   }
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></svg>;
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></svg>;
 }
 
 function DocumentBadge({ extension }: { extension: string }) {
@@ -68,6 +65,7 @@ export default async function DashboardPage() {
     documentResult,
     categoryResult,
     documentCategoryResult,
+    ownCounts,
   ] = await Promise.all([
     supabase.from("media_files").select("*", { count: "exact", head: true }).eq("status", "published"),
     supabase.from("documents").select("*", { count: "exact", head: true }).eq("status", "published"),
@@ -81,6 +79,10 @@ export default async function DashboardPage() {
       .eq("status", "published").order("created_at", { ascending: false }).limit(5),
     supabase.from("categories").select("id,name").order("name"),
     supabase.from("document_categories").select("id,name").order("name"),
+    profile.role === "admin" ? Promise.resolve(null) : Promise.all([
+      supabase.from("media_files").select("*", { count: "exact", head: true }).eq("uploaded_by", profile.id),
+      supabase.from("documents").select("*", { count: "exact", head: true }).eq("uploaded_by", profile.id),
+    ]),
   ]);
 
   for (const result of [mediaCount, documentCount, categoryCount, userCount, mediaResult, documentResult, categoryResult, documentCategoryResult]) {
@@ -91,17 +93,20 @@ export default async function DashboardPage() {
   const documentItems = (documentResult.data ?? []) as Omit<DashboardDocument, "signedUrl">[];
   const categories = (categoryResult.data ?? []) as Pick<Category, "id" | "name">[];
   const documentCategories = (documentCategoryResult.data ?? []) as Pick<Category, "id" | "name">[];
-  const ownCounts = profile.role === "admin" ? null : await Promise.all([
-    supabase.from("media_files").select("*", { count: "exact", head: true }).eq("uploaded_by", profile.id),
-    supabase.from("documents").select("*", { count: "exact", head: true }).eq("uploaded_by", profile.id),
-  ]);
-
   if (ownCounts?.some((result) => result.error)) {
     const failed = ownCounts.find((result) => result.error);
     throw new Error(`โหลดจำนวนไฟล์ที่อัปโหลดไม่สำเร็จ: ${failed?.error?.message}`);
   }
 
-  const [categoryStats, uploaderResult, recentMedia, recentDocuments] = await Promise.all([
+  const uploaderIds = [...new Set([...mediaItems, ...documentItems].map((item) => item.uploaded_by).filter((id): id is string => Boolean(id)))];
+  const storagePaths = [...mediaItems, ...documentItems].map((item) => item.stored_name);
+  const uploaderQuery = uploaderIds.length > 0
+    ? supabase.from("profiles").select("id,name").in("id", uploaderIds)
+    : Promise.resolve({ data: [], error: null });
+  const signedUrlQuery = storagePaths.length > 0
+    ? supabase.storage.from("library").createSignedUrls(storagePaths, 300)
+    : Promise.resolve({ data: [], error: null });
+  const [categoryStats, uploaderResult, signedUrlResult] = await Promise.all([
     Promise.all(categories.map(async (category) => {
       const result = await supabase.from("media_files")
         .select("id", { count: "exact", head: true })
@@ -110,26 +115,33 @@ export default async function DashboardPage() {
       if (result.error) throw new Error(`โหลดจำนวนสื่อในหมวด ${category.name} ไม่สำเร็จ: ${result.error.message}`);
       return { ...category, count: result.count ?? 0 };
     })),
-    supabase.from("profiles")
-      .select("id,name")
-      .in("id", [...new Set([...mediaItems, ...documentItems].map((item) => item.uploaded_by).filter((id): id is string => Boolean(id)))]),
-    Promise.all(mediaItems.map(async (item) => {
-      const { data, error } = await supabase.storage.from("library").createSignedUrl(item.stored_name, 300);
-      if (error) throw new Error(`สร้างลิงก์สื่อ ${item.title} ไม่สำเร็จ: ${error.message}`);
-      return { ...item, signedUrl: data.signedUrl };
-    })),
-    Promise.all(documentItems.map(async (item) => {
-      const { data, error } = await supabase.storage.from("library").createSignedUrl(item.stored_name, 300);
-      if (error) throw new Error(`สร้างลิงก์เอกสาร ${item.title} ไม่สำเร็จ: ${error.message}`);
-      return { ...item, signedUrl: data.signedUrl };
-    })),
+    uploaderQuery,
+    signedUrlQuery,
   ]);
 
   if (uploaderResult.error) throw new Error(`โหลดชื่อผู้เพิ่มไฟล์ไม่สำเร็จ: ${uploaderResult.error.message}`);
+  if (signedUrlResult.error) throw new Error(`สร้างลิงก์ไฟล์ล่าสุดไม่สำเร็จ: ${signedUrlResult.error.message}`);
 
   const mediaCategoryNames = new Map(categories.map((category) => [category.id, category.name]));
   const documentCategoryNames = new Map(documentCategories.map((category) => [category.id, category.name]));
   const uploaderNames = new Map((uploaderResult.data ?? []).map((uploader) => [uploader.id, uploader.name]));
+  const signedUrlByPath = new Map<string, string>();
+  for (const signedFile of signedUrlResult.data ?? []) {
+    if (signedFile.error || !signedFile.path || !signedFile.signedUrl) {
+      throw new Error(`สร้างลิงก์ไฟล์ ${signedFile.path ?? ""} ไม่สำเร็จ: ${signedFile.error ?? "ไม่พบลิงก์"}`);
+    }
+    signedUrlByPath.set(signedFile.path, signedFile.signedUrl);
+  }
+  const recentMedia = mediaItems.map((item) => {
+    const signedUrl = signedUrlByPath.get(item.stored_name);
+    if (!signedUrl) throw new Error(`ไม่พบลิงก์สื่อ ${item.title}`);
+    return { ...item, signedUrl };
+  });
+  const recentDocuments = documentItems.map((item) => {
+    const signedUrl = signedUrlByPath.get(item.stored_name);
+    if (!signedUrl) throw new Error(`ไม่พบลิงก์เอกสาร ${item.title}`);
+    return { ...item, signedUrl };
+  });
   const topCategories = categoryStats
     .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, "th"))
     .slice(0, 5);
@@ -167,7 +179,7 @@ export default async function DashboardPage() {
         {stats.map((stat) => (
           <article className="stat-card" key={stat.label}>
             <span className={`stat-icon ${stat.color}`}><StatIcon kind={stat.kind} /></span>
-            <div>
+            <div className="stat-content">
               <span className="stat-label">{stat.label}</span>
               <strong>{stat.value.toLocaleString("th-TH")}</strong>
               <small>{stat.note}</small>
