@@ -19,7 +19,7 @@ export async function saveCategory(formData: FormData) {
   const separator = destination.includes("?") ? "&" : "?";
 
   if (!name || name.length > 100 || description.length > 255 || (idValue && (!id || !Number.isInteger(id)))) {
-    redirect(`${destination}${separator}error=กรุณาตรวจสอบข้อมูลหมวดหมู่`);
+    redirect(`${destination}${separator}error=${encodeURIComponent("กรุณาตรวจสอบข้อมูลหมวดหมู่")}`);
   }
 
   const supabase = await createClient();
@@ -42,7 +42,7 @@ export async function deleteCategory(formData: FormData) {
   const id = Number(formData.get("id"));
   const destination = kind === "documents" ? "/settings/categories?kind=documents" : "/settings/categories";
   const separator = destination.includes("?") ? "&" : "?";
-  if (!Number.isInteger(id) || id < 1) redirect(`${destination}${separator}error=หมวดหมู่ไม่ถูกต้อง`);
+  if (!Number.isInteger(id) || id < 1) redirect(`${destination}${separator}error=${encodeURIComponent("หมวดหมู่ไม่ถูกต้อง")}`);
 
   const supabase = await createClient();
   const { error } = await supabase.from(table).delete().eq("id", id);
@@ -60,12 +60,12 @@ export async function changeFileStatus(formData: FormData) {
   const table = kind === "documents" ? "documents" : "media_files";
   const id = String(formData.get("id") ?? "");
   const status: "draft" | "published" = formData.get("status") === "draft" ? "draft" : "published";
-  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(`/${kind}?error=ไฟล์ไม่ถูกต้อง`);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(`/${kind}?error=${encodeURIComponent("ไฟล์ไม่ถูกต้อง")}`);
 
   const supabase = await createClient();
   const { data: file, error: findError } = await supabase.from(table).select("id, uploaded_by").eq("id", id).maybeSingle();
   if (findError) throw new Error(`โหลดข้อมูลไฟล์ไม่สำเร็จ: ${findError.message}`);
-  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=ไม่มีสิทธิ์จัดการไฟล์นี้`);
+  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=${encodeURIComponent("ไม่มีสิทธิ์จัดการไฟล์นี้")}`);
 
   const { error } = await supabase.from(table).update({ status }).eq("id", id);
   if (error) throw new Error(`เปลี่ยนสถานะไฟล์ไม่สำเร็จ: ${error.message}`);
@@ -84,16 +84,16 @@ export async function updateLibraryFile(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   const categoryId = Number(formData.get("category_id"));
   if (!/^[0-9a-f-]{36}$/i.test(id) || !title || title.length > 180 || description.length > 5000 || !Number.isInteger(categoryId) || categoryId < 1) {
-    redirect(`/${kind}?error=กรุณาตรวจสอบข้อมูลไฟล์`);
+    redirect(`/${kind}?error=${encodeURIComponent("กรุณาตรวจสอบข้อมูลไฟล์")}`);
   }
 
   const supabase = await createClient();
   const { data: file, error: findError } = await supabase.from(table).select("id,uploaded_by").eq("id", id).maybeSingle();
   if (findError) throw new Error(`โหลดข้อมูลไฟล์ไม่สำเร็จ: ${findError.message}`);
-  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=ไม่มีสิทธิ์แก้ไขไฟล์นี้`);
+  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=${encodeURIComponent("ไม่มีสิทธิ์แก้ไขไฟล์นี้")}`);
   const { data: category, error: categoryError } = await supabase.from(categoryTable).select("id").eq("id", categoryId).maybeSingle();
   if (categoryError) throw new Error(`ตรวจสอบหมวดหมู่ไม่สำเร็จ: ${categoryError.message}`);
-  if (!category) redirect(`/${kind}?error=ไม่พบหมวดหมู่ที่เลือก`);
+  if (!category) redirect(`/${kind}?error=${encodeURIComponent("ไม่พบหมวดหมู่ที่เลือก")}`);
 
   const { error } = await supabase.from(table).update({ title, description: description || null, category_id: categoryId }).eq("id", id);
   if (error) throw new Error(`บันทึกข้อมูลไฟล์ไม่สำเร็จ: ${error.message}`);
@@ -107,7 +107,7 @@ export async function deleteLibraryFile(formData: FormData) {
   const kind = formData.get("kind") === "documents" ? "documents" : "media";
   const table = kind === "documents" ? "documents" : "media_files";
   const id = String(formData.get("id") ?? "");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(`/${kind}?error=ไฟล์ไม่ถูกต้อง`);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(`/${kind}?error=${encodeURIComponent("ไฟล์ไม่ถูกต้อง")}`);
 
   const supabase = await createClient();
   const { data: file, error: findError } = await supabase
@@ -116,7 +116,7 @@ export async function deleteLibraryFile(formData: FormData) {
     .eq("id", id)
     .maybeSingle();
   if (findError) throw new Error(`โหลดข้อมูลไฟล์ไม่สำเร็จ: ${findError.message}`);
-  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=ไม่มีสิทธิ์ลบไฟล์นี้`);
+  if (!file || (profile.role !== "admin" && file.uploaded_by !== profile.id)) redirect(`/${kind}?error=${encodeURIComponent("ไม่มีสิทธิ์ลบไฟล์นี้")}`);
 
   const { error: storageError } = await supabase.storage.from("library").remove([file.stored_name]);
   if (storageError) throw new Error(`ลบไฟล์จากคลังจัดเก็บไม่สำเร็จ: ${storageError.message}`);

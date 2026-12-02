@@ -6,14 +6,14 @@ import { createClient } from "@/lib/supabase/server";
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) redirect("/login?error=กรุณากรอกอีเมลและรหัสผ่าน");
+  if (!email || !password) redirect(`/login?error=${encodeURIComponent("กรุณากรอกอีเมลและรหัสผ่าน")}`);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect("/login?error=อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+  if (error) redirect(`/login?error=${encodeURIComponent("อีเมลหรือรหัสผ่านไม่ถูกต้อง")}`);
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?error=เข้าสู่ระบบไม่สำเร็จ");
+  if (!user) redirect(`/login?error=${encodeURIComponent("เข้าสู่ระบบไม่สำเร็จ")}`);
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("is_active")
@@ -23,7 +23,7 @@ export async function signIn(formData: FormData) {
   if (profileError) throw new Error(`ตรวจสอบบัญชีไม่สำเร็จ: ${profileError.message}`);
   if (!profile?.is_active) {
     await supabase.auth.signOut();
-    redirect("/login?error=บัญชีนี้ถูกปิดใช้งาน");
+    redirect(`/login?error=${encodeURIComponent("บัญชีนี้ถูกปิดใช้งาน")}`);
   }
   redirect("/dashboard");
 }

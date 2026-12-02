@@ -9,13 +9,13 @@ import { createClient } from "@/lib/supabase/server";
 export async function createStaffUser(formData: FormData) {
   await requireAdmin();
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    redirect("/settings/users?error=ตั้งค่า SUPABASE_SERVICE_ROLE_KEY ใน Vercel ก่อนสร้างบัญชี");
+    redirect(`/settings/users?error=${encodeURIComponent("ตั้งค่า SUPABASE_SERVICE_ROLE_KEY ใน Vercel ก่อนสร้างบัญชี")}`);
   }
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (!name || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
-    redirect("/settings/users?error=กรุณาตรวจสอบชื่อ อีเมล และรหัสผ่านอย่างน้อย 8 ตัวอักษร");
+    redirect(`/settings/users?error=${encodeURIComponent("กรุณาตรวจสอบชื่อ อีเมล และรหัสผ่านอย่างน้อย 8 ตัวอักษร")}`);
   }
 
   const admin = createAdminClient();
@@ -39,9 +39,9 @@ export async function updateUserAccess(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const role = formData.get("role") === "admin" ? "admin" : "staff";
   const isActive = formData.get("is_active") === "true";
-  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/settings/users?error=บัญชีไม่ถูกต้อง");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(`/settings/users?error=${encodeURIComponent("บัญชีไม่ถูกต้อง")}`);
   if (id === adminProfile.id && (!isActive || role !== "admin")) {
-    redirect("/settings/users?error=ไม่สามารถปิดใช้งานหรือลดสิทธิ์บัญชีที่กำลังเข้าสู่ระบบ");
+    redirect(`/settings/users?error=${encodeURIComponent("ไม่สามารถปิดใช้งานหรือลดสิทธิ์บัญชีที่กำลังเข้าสู่ระบบ")}`);
   }
 
   const supabase = await createClient();
@@ -51,7 +51,7 @@ export async function updateUserAccess(formData: FormData) {
     .eq("id", id)
     .maybeSingle();
   if (targetError) throw new Error(`โหลดบัญชีไม่สำเร็จ: ${targetError.message}`);
-  if (!target) redirect("/settings/users?error=ไม่พบบัญชีนี้");
+  if (!target) redirect(`/settings/users?error=${encodeURIComponent("ไม่พบบัญชีนี้")}`);
   if (target.role === "admin" && target.is_active && (role !== "admin" || !isActive)) {
     const { count, error: countError } = await supabase
       .from("profiles")
@@ -59,7 +59,7 @@ export async function updateUserAccess(formData: FormData) {
       .eq("role", "admin")
       .eq("is_active", true);
     if (countError) throw new Error(`ตรวจสอบผู้ดูแลระบบไม่สำเร็จ: ${countError.message}`);
-    if ((count ?? 0) <= 1) redirect("/settings/users?error=ต้องมีผู้ดูแลระบบที่เปิดใช้งานอย่างน้อยหนึ่งบัญชี");
+    if ((count ?? 0) <= 1) redirect(`/settings/users?error=${encodeURIComponent("ต้องมีผู้ดูแลระบบที่เปิดใช้งานอย่างน้อยหนึ่งบัญชี")}`);
   }
 
   const { error } = await supabase.from("profiles").update({ role, is_active: isActive }).eq("id", id);
