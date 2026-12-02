@@ -28,18 +28,11 @@ Import the GitHub repository in Vercel and set **Root Directory** to `web`. Add 
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (server-side only; needed to create staff accounts)
-- `NEXT_PUBLIC_SITE_URL` (the deployed site URL)
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only; needed to create staff accounts and reset passwords)
 
 In Supabase Authentication → URL Configuration, set the production site URL and add the Vercel preview/deployment URLs to the redirect allow list as needed.
 
-For password recovery, set the production site URL to the deployed origin (for example, `https://naff-media-library.vercel.app`) and add the exact redirect URL `https://naff-media-library.vercel.app/reset-password` to the allow list. In **Authentication → Email Templates → Reset Password**, make the reset link point to the app's confirmation page using the token hash, for example:
-
-```html
-<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>
-```
-
-The confirmation page requires the user to click a button before consuming the one-time token, preventing email link scanners from using it first. Users can request a recovery email from the **Forgot password?** link on the sign-in page; use that link rather than sending recovery emails from the dashboard. Local recovery links require the local development server to be running.
+Users who forget their password must contact an administrator. An active administrator can set a new password for an account from **Settings → Users**; the admin API key is used only on the server.
 
 ## Features and data migration
 

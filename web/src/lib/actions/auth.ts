@@ -28,42 +28,6 @@ export async function signIn(formData: FormData) {
   redirect("/dashboard");
 }
 
-export async function requestPasswordReset(formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim();
-  if (!email) redirect(`/forgot-password?error=${encodeURIComponent("กรุณากรอกอีเมล")}`);
-
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
-  if (!siteUrl) throw new Error("ตั้งค่า NEXT_PUBLIC_SITE_URL ก่อนส่งลิงก์รีเซ็ตรหัสผ่าน");
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl}/reset-password`,
-  });
-  if (error) {
-    redirect(`/forgot-password?error=${encodeURIComponent("ส่งลิงก์รีเซ็ตรหัสผ่านไม่สำเร็จ กรุณาลองใหม่")}`);
-  }
-
-  redirect("/forgot-password?sent=1");
-}
-
-export async function confirmPasswordRecovery(formData: FormData) {
-  const tokenHash = String(formData.get("token_hash") ?? "");
-  if (!tokenHash) {
-    redirect(`/forgot-password?error=${encodeURIComponent("ลิงก์รีเซ็ตไม่ถูกต้อง กรุณาขอลิงก์ใหม่")}`);
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({
-    type: "recovery",
-    token_hash: tokenHash,
-  });
-  if (error) {
-    redirect(`/forgot-password?error=${encodeURIComponent("ลิงก์รีเซ็ตไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่")}`);
-  }
-
-  redirect("/reset-password");
-}
-
 export async function signOut() {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();

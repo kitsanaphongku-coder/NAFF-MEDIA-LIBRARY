@@ -33,6 +33,44 @@ export async function createStaffUser(formData: FormData) {
   redirect("/settings/users?saved=1");
 }
 
+export async function resetUserPassword(formData: FormData) {
+  await requireAdmin();
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    redirect(`/settings/users?error=${encodeURIComponent("ตั้งค่า Supabase Admin key ใน Vercel ก่อนเปลี่ยนรหัสผ่าน")}`);
+  }
+
+  const id = String(formData.get("id") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirmation = String(formData.get("confirmation") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    redirect(`/settings/users?error=${encodeURIComponent("บัญชีไม่ถูกต้อง")}`);
+  }
+  if (password.length < 8) {
+    redirect(`/settings/users?error=${encodeURIComponent("รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร")}`);
+  }
+  if (password !== confirmation) {
+    redirect(`/settings/users?error=${encodeURIComponent("รหัสผ่านทั้งสองช่องไม่ตรงกัน")}`);
+  }
+
+  const supabase = await createClient();
+  const { data: target, error: targetError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  if (targetError) throw new Error(`ตรวจสอบบัญชีไม่สำเร็จ: ${targetError.message}`);
+  if (!target) redirect(`/settings/users?error=${encodeURIComponent("ไม่พบบัญชีนี้")}`);
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.updateUserById(id, { password });
+  if (error) {
+    redirect(`/settings/users?error=${encodeURIComponent(`เปลี่ยนรหัสผ่านไม่สำเร็จ: ${error.message}`)}`);
+  }
+
+  revalidatePath("/settings/users");
+  redirect("/settings/users?passwordChanged=1");
+}
+
 export async function updateUserAccess(formData: FormData) {
   const adminProfile = await requireProfile();
   if (adminProfile.role !== "admin") redirect("/dashboard");
