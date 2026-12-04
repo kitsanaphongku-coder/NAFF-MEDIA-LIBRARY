@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { changeFileStatus, deleteLibraryFile } from "@/lib/actions/library";
 import { BatchDownload } from "@/components/batch-download";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
@@ -7,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Category, LibraryFile, Profile } from "@/lib/types";
 
 type LibraryKind = "media" | "documents";
+const PAGE_SIZE = 10;
 
 function validDate(value: string | undefined) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
@@ -24,11 +26,15 @@ export async function LibraryPage({
 }: {
   kind: LibraryKind;
   profile: Profile;
-  searchParams: Promise<{ q?: string; category?: string; status?: string; from?: string; to?: string; saved?: string; deleted?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; status?: string; from?: string; to?: string; page?: string; saved?: string; deleted?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const status = params.status === "draft" ? "draft" : "published";
   const queryText = (params.q ?? "").trim().slice(0, 180);
+  const requestedPage = Number(params.page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= Number.MAX_SAFE_INTEGER / PAGE_SIZE
+    ? requestedPage
+    : 1;
   const categoryId = Number(params.category);
   const validCategoryId = Number.isInteger(categoryId) && categoryId > 0 ? categoryId : null;
   const from = validDate(params.from);
@@ -38,8 +44,23 @@ export async function LibraryPage({
   const title = kind === "media" ? "คลังสื่อ" : "คลังเอกสาร";
   const uploadLabel = kind === "media" ? "อัปโหลดสื่อ" : "อัปโหลดเอกสาร";
   const supabase = await createClient();
+  const pageHref = (targetPage: number) => {
+    const search = new URLSearchParams();
+    if (status === "draft") search.set("status", status);
+    if (queryText) search.set("q", queryText);
+    if (validCategoryId) search.set("category", String(validCategoryId));
+    if (from) search.set("from", from);
+    if (to) search.set("to", to);
+    if (targetPage > 1) search.set("page", String(targetPage));
+    const queryString = search.toString();
+    return `/${kind}${queryString ? `?${queryString}` : ""}`;
+  };
 
-  let query = supabase.from(table).select("*").eq("status", status).order("created_at", { ascending: false }).limit(100);
+  let query = supabase.from(table).select("*", { count: "exact" })
+    .eq("status", status)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (queryText) query = query.ilike("title", `%${queryText}%`);
   if (validCategoryId) query = query.eq("category_id", validCategoryId);
   if (from) query = query.gte("created_at", new Date(`${from}T00:00:00+07:00`).toISOString());
@@ -61,7 +82,9 @@ export async function LibraryPage({
   const files = (filesResult.data ?? []) as LibraryFile[];
   const categories = (categoriesResult.data ?? []) as Pick<Category, "id" | "name">[];
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-  const visibleCount = status === "published" ? publishedCountResult.count ?? 0 : draftCountResult.count ?? 0;
+  const resultCount = filesResult.count ?? 0;
+  const pageCount = Math.ceil(resultCount / PAGE_SIZE);
+  if (page > Math.max(1, pageCount)) redirect(pageHref(Math.max(1, pageCount)));
   const canManage = (file: LibraryFile) => profile.role === "admin" || file.uploaded_by === profile.id;
   const signedUrlResult = files.length > 0
     ? await supabase.storage.from("library").createSignedUrls(files.map((file) => file.stored_name), 300)
@@ -137,7 +160,24 @@ export async function LibraryPage({
           })}
         </section>
       )}
-      <p className="muted results-note">แสดง {files.length} จาก {visibleCount} ไฟล์สูงสุด 100 รายการ</p>
+      {pageCount > 1 && (
+        <nav className="library-pagination" aria-label="เปลี่ยนหน้ารายการไฟล์">
+          {page > 1 ? (
+            <Link className="button button-secondary" href={pageHref(page - 1)}>ก่อนหน้า</Link>
+          ) : (
+            <span className="button button-secondary pagination-disabled" aria-disabled="true">ก่อนหน้า</span>
+          )}
+          <span>หน้า {page} / {pageCount}</span>
+          {page < pageCount ? (
+            <Link className="button button-secondary" href={pageHref(page + 1)}>ถัดไป</Link>
+          ) : (
+            <span className="button button-secondary pagination-disabled" aria-disabled="true">ถัดไป</span>
+          )}
+        </nav>
+      )}
+      <p className="muted results-note">
+        แสดง {resultCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, resultCount)} จาก {resultCount} ไฟล์
+      </p>
     </>
   );
 }
