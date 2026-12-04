@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { FilePreview } from "@/components/file-preview";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, LibraryFile } from "@/lib/types";
@@ -24,6 +25,8 @@ type DashboardDocument = {
   original_name: string;
   extension: string;
   stored_name: string;
+  mime_type: string;
+  file_size: number;
   created_at: string;
   category_id: number;
   uploaded_by: string | null;
@@ -250,7 +253,7 @@ export default async function DashboardPage({
       .select("id,title,original_name,mime_type,stored_name,created_at,category_id,uploaded_by")
       .eq("status", "published").order("created_at", { ascending: false }).limit(5),
     supabase.from("documents")
-      .select("id,title,original_name,extension,stored_name,created_at,category_id,uploaded_by")
+      .select("id,title,original_name,extension,stored_name,mime_type,file_size,created_at,category_id,uploaded_by")
       .eq("status", "published").order("created_at", { ascending: false }).limit(5),
     supabase.from("categories").select("id,name").order("name"),
     supabase.from("document_categories").select("id,name").order("name"),
@@ -311,15 +314,7 @@ export default async function DashboardPage({
         documents: documents.count ?? 0,
       };
     }));
-  const [categoryStats, uploaderResult, signedUrlResult, uploadActivity] = await Promise.all([
-    Promise.all(categories.map(async (category) => {
-      const result = await supabase.from("media_files")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "published")
-        .eq("category_id", category.id);
-      if (result.error) throw new Error(`โหลดจำนวนสื่อในหมวด ${category.name} ไม่สำเร็จ: ${result.error.message}`);
-      return { ...category, count: result.count ?? 0 };
-    })),
+  const [uploaderResult, signedUrlResult, uploadActivity] = await Promise.all([
     uploaderQuery,
     signedUrlQuery,
     uploadActivityQuery,
@@ -348,10 +343,6 @@ export default async function DashboardPage({
     if (!signedUrl) throw new Error(`ไม่พบลิงก์เอกสาร ${item.title}`);
     return { ...item, signedUrl };
   });
-  const topCategories = categoryStats
-    .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, "th"))
-    .slice(0, 5);
-  const topCategoryCount = topCategories[0]?.count ?? 0;
   const maxMonthlyUploads = Math.max(1, ...uploadActivity.flatMap((item) => [item.media, item.documents]));
   const dailyUploadDays = uploadActivity.filter((item) => item.media + item.documents > 0);
   const dailyUploadTotals = dailyUploadDays.reduce(
@@ -509,15 +500,27 @@ export default async function DashboardPage({
             ) : (
               <div className="recent-list">
                 {recentDocuments.map((item) => (
-                  <a className="recent-item" href={item.signedUrl} key={item.id} target="_blank" rel="noreferrer">
-                    <DocumentBadge extension={item.extension} />
-                    <span className="recent-info">
-                      <strong>{item.title}</strong>
-                      <small>{documentCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"} · {item.original_name}</small>
-                      <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
-                    </span>
-                    <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
-                  </a>
+                  <FilePreview
+                    fileId={item.id}
+                    signedUrl={item.signedUrl}
+                    title={item.title}
+                    originalName={item.original_name}
+                    mimeType={item.mime_type}
+                    fileSize={item.file_size}
+                    triggerClassName="recent-item recent-document-preview"
+                    triggerContent={
+                      <>
+                        <DocumentBadge extension={item.extension} />
+                        <span className="recent-info">
+                          <strong>{item.title}</strong>
+                          <small>{documentCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"} · {item.original_name}</small>
+                          <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
+                        </span>
+                        <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
+                      </>
+                    }
+                    key={item.id}
+                  />
                 ))}
               </div>
             )}
@@ -561,30 +564,6 @@ export default async function DashboardPage({
           </article>
         </div>
 
-        <aside className="panel category-panel">
-          <div className="panel-heading">
-            <div><h2>หมวดหมู่ยอดนิยม</h2><p>จำนวนสื่อในแต่ละหมวด</p></div>
-          </div>
-          {topCategories.length > 0 ? (
-            <div className="category-list">
-              {topCategories.map((category, index) => {
-                const percentage = topCategoryCount > 0 ? Math.round(category.count / topCategoryCount * 100) : 0;
-                return (
-                  <div className="category-stat" key={category.id}>
-                    <span className="category-number">{String(index + 1).padStart(2, "0")}</span>
-                    <div className="category-detail">
-                      <span className="category-name">{category.name}</span>
-                      <span className="category-progress" role="progressbar" aria-label={`สัดส่วนไฟล์ในหมวด ${category.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
-                        <span style={{ width: `${percentage}%` }} />
-                      </span>
-                    </div>
-                    <strong>{category.count.toLocaleString("th-TH")}</strong>
-                  </div>
-                );
-              })}
-            </div>
-          ) : <p className="muted">ยังไม่มีหมวดหมู่</p>}
-        </aside>
       </section>
     </div>
   );

@@ -1,8 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { useRef } from "react";
+import { DocxFilePreview } from "@/components/docx-file-preview";
+import { PptxFilePreview } from "@/components/pptx-file-preview";
 import { SpreadsheetPreview } from "@/components/spreadsheet-preview";
+import { TextFilePreview } from "@/components/text-file-preview";
+import { XlsxFilePreview } from "@/components/xlsx-file-preview";
 
 export function FilePreview({
   fileId,
@@ -11,6 +16,8 @@ export function FilePreview({
   originalName,
   mimeType,
   fileSize,
+  triggerContent,
+  triggerClassName,
 }: {
   fileId: string;
   signedUrl: string;
@@ -18,32 +25,53 @@ export function FilePreview({
   originalName: string;
   mimeType: string;
   fileSize: number;
+  triggerContent?: ReactNode;
+  triggerClassName?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const image = mimeType.startsWith("image/");
   const video = mimeType.startsWith("video/");
   const pdf = mimeType === "application/pdf";
-  const spreadsheet = originalName.toLowerCase().endsWith(".xlsx");
-  const extension = originalName.split(".").pop()?.toUpperCase() ?? "FILE";
+  const extension = originalName.split(".").pop()?.toLowerCase() ?? "";
+  const badge = extension.toUpperCase() || "FILE";
 
   return (
     <>
-      <button
-        className="media-card-preview"
-        type="button"
+      <div
+        className={triggerClassName ?? "media-card-preview"}
+        role="button"
+        tabIndex={0}
         aria-label={`ดูตัวอย่าง ${originalName}`}
         onClick={() => dialogRef.current?.showModal()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            dialogRef.current?.showModal();
+          }
+        }}
       >
-        {image ? (
+        {triggerContent ?? (image ? (
           <Image src={signedUrl} alt="" width={600} height={400} unoptimized />
         ) : video ? (
           <video src={signedUrl} muted preload="metadata" />
-        ) : spreadsheet ? (
+        ) : ["xls", "xlsx"].includes(extension) ? (
+          <XlsxFilePreview signedUrl={signedUrl} fileName={originalName} fileSize={fileSize} compact />
+        ) : extension === "csv" ? (
           <SpreadsheetPreview signedUrl={signedUrl} fileSize={fileSize} />
+        ) : pdf ? (
+          <span className="pdf-preview-thumbnail">
+            <iframe src={signedUrl} title="" aria-hidden="true" tabIndex={-1} loading="lazy" />
+          </span>
+        ) : extension === "docx" ? (
+          <DocxFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
+        ) : extension === "pptx" ? (
+          <PptxFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
+        ) : extension === "txt" ? (
+          <TextFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
         ) : (
-          <span>{pdf ? "PDF" : extension}</span>
-        )}
-      </button>
+          <span>{badge}</span>
+        ))}
+      </div>
       <dialog
         className="file-preview-dialog"
         ref={dialogRef}
@@ -73,8 +101,18 @@ export function FilePreview({
             <video src={signedUrl} controls preload="metadata" />
           ) : pdf ? (
             <iframe src={signedUrl} title={`ตัวอย่าง ${originalName}`} />
-          ) : spreadsheet ? (
-            <SpreadsheetPreview signedUrl={signedUrl} fileSize={fileSize} maxRows={20} maxColumns={8} />
+          ) : ["xls", "xlsx"].includes(extension) ? (
+            <XlsxFilePreview signedUrl={signedUrl} fileName={originalName} fileSize={fileSize} />
+          ) : extension === "csv" ? (
+            <SpreadsheetPreview signedUrl={signedUrl} fileSize={fileSize} maxRows={1000} maxColumns={30} />
+          ) : extension === "docx" ? (
+            <DocxFilePreview signedUrl={signedUrl} fileSize={fileSize} />
+          ) : extension === "pptx" ? (
+            <PptxFilePreview signedUrl={signedUrl} fileSize={fileSize} />
+          ) : extension === "txt" ? (
+            <TextFilePreview signedUrl={signedUrl} fileSize={fileSize} />
+          ) : ["doc", "ppt"].includes(extension) ? (
+            <p>ไฟล์ Office รุ่นเก่าไม่สามารถแสดงตัวอย่างในเบราว์เซอร์ได้ กรุณาดาวน์โหลดเพื่อเปิดดู</p>
           ) : (
             <p>ไฟล์ชนิดนี้ยังไม่รองรับการแสดงตัวอย่างในเบราว์เซอร์</p>
           )}
