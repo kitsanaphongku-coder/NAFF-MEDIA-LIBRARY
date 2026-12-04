@@ -288,8 +288,7 @@ td small { display: block; margin-top: 3px; color: var(--muted); }
 @media (max-width: 1200px) {
   .dashboard-page .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.dashboard-page .dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 17px; }
-.dashboard-primary-column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.dashboard-page .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
 .dashboard-page .activity-panel { min-height: 0; margin-bottom: 18px; padding: 21px 24px; }
 .dashboard-page .activity-heading { margin-bottom: 14px; }
 .activity-legend { display: flex; flex: 0 0 auto; gap: 14px; color: #687287; font-size: 11px; }

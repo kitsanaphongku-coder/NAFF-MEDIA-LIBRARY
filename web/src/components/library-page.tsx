@@ -43,6 +43,7 @@ export async function LibraryPage({
   const categoryTable = kind === "media" ? "categories" : "document_categories";
   const title = kind === "media" ? "คลังสื่อ" : "คลังเอกสาร";
   const uploadLabel = kind === "media" ? "อัปโหลดสื่อ" : "อัปโหลดเอกสาร";
+  const uploadHref = kind === "media" ? "/upload#media" : "/upload#documents";
   const supabase = await createClient();
   const pageHref = (targetPage: number) => {
     const search = new URLSearchParams();
@@ -101,7 +102,7 @@ export async function LibraryPage({
 
   return (
     <>
-      <section className="page-heading heading-row"><div><p className="eyebrow">{kind === "media" ? "MEDIA LIBRARY" : "DOCUMENT LIBRARY"}</p><h1>{title}</h1><p className="muted">ค้นหา ดูตัวอย่าง และจัดการไฟล์ในคลัง</p></div><Link className="button button-primary" href="/upload">＋ {uploadLabel}</Link></section>
+      <section className="page-heading heading-row"><div><p className="eyebrow">{kind === "media" ? "MEDIA LIBRARY" : "DOCUMENT LIBRARY"}</p><h1>{title}</h1><p className="muted">ค้นหา ดูตัวอย่าง และจัดการไฟล์ในคลัง</p></div><Link className="button button-primary" href={uploadHref}>＋ {uploadLabel}</Link></section>
       {params.error && <div className="alert alert-error" role="alert">{params.error}</div>}
       {params.deleted && <div className="alert alert-success" role="status">ลบไฟล์เรียบร้อยแล้ว</div>}
       {params.saved && <div className="alert alert-success" role="status">บันทึกเรียบร้อยแล้ว</div>}
@@ -119,7 +120,7 @@ export async function LibraryPage({
       </form>
       <div className="batch-toolbar"><BatchDownload kind={kind} /><span className="file-help">เลือกได้สูงสุด 10 ไฟล์ และขนาดรวมไม่เกิน 150 MB</span></div>
       {files.length === 0 ? (
-        <div className="panel empty-state"><h2>{status === "draft" ? "ยังไม่มีไฟล์แบบร่าง" : "ไม่พบไฟล์ในคลัง"}</h2><p>{status === "draft" ? "ไฟล์ที่บันทึกเป็นแบบร่างจะแสดงที่นี่" : "ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์แรก"}</p><Link className="button button-secondary" href="/upload">{uploadLabel}</Link></div>
+        <div className="panel empty-state"><h2>{status === "draft" ? "ยังไม่มีไฟล์แบบร่าง" : "ไม่พบไฟล์ในคลัง"}</h2><p>{status === "draft" ? "ไฟล์ที่บันทึกเป็นแบบร่างจะแสดงที่นี่" : "ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์แรก"}</p><Link className="button button-secondary" href={uploadHref}>{uploadLabel}</Link></div>
       ) : (
         <section className="media-grid">
           {files.map((file) => {

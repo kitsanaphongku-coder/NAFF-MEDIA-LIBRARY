@@ -250,10 +250,10 @@ export default async function DashboardPage({
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("is_active", true),
     supabase.from("media_files")
       .select("id,title,original_name,mime_type,stored_name,file_size,created_at,category_id,uploaded_by")
-      .eq("status", "published").order("created_at", { ascending: false }).limit(5),
+      .eq("status", "published").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(5),
     supabase.from("documents")
       .select("id,title,original_name,extension,stored_name,mime_type,file_size,created_at,category_id,uploaded_by")
-      .eq("status", "published").order("created_at", { ascending: false }).limit(5),
+      .eq("status", "published").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(5),
     supabase.from("categories").select("id,name").order("name"),
     supabase.from("document_categories").select("id,name").order("name"),
     profile.role === "admin" ? Promise.resolve(null) : Promise.all([
@@ -279,8 +279,9 @@ export default async function DashboardPage({
     throw new Error(`โหลดจำนวนไฟล์ที่อัปโหลดไม่สำเร็จ: ${failed?.error?.message}`);
   }
 
-  const uploaderIds = [...new Set([...mediaItems, ...documentItems].map((item) => item.uploaded_by).filter((id): id is string => Boolean(id)))];
-  const storagePaths = [...mediaItems, ...documentItems].map((item) => item.stored_name);
+  const recentItems = [...mediaItems, ...documentItems];
+  const uploaderIds = [...new Set(recentItems.map((item) => item.uploaded_by).filter((id): id is string => Boolean(id)))];
+  const storagePaths = recentItems.map((item) => item.stored_name);
   const uploaderQuery = (async () => {
     if (uploaderIds.length === 0) return { data: [], error: null };
     const result = await supabase.rpc("get_published_uploader_names", { p_uploader_ids: uploaderIds });
@@ -483,96 +484,92 @@ export default async function DashboardPage({
       </section>
 
       <section className="dashboard-grid">
-        <div className="dashboard-primary-column">
-          <article className="panel latest-panel">
-            <div className="panel-heading">
-              <div><h2>เอกสารล่าสุด</h2><p>ไฟล์เอกสารที่เพิ่งเพิ่มเข้าสู่ระบบ</p></div>
-              <Link className="text-link" href="/documents">ดูคลังเอกสาร <span aria-hidden="true">→</span></Link>
+        <article className="panel latest-panel">
+          <div className="panel-heading">
+            <div><h2>เอกสารล่าสุด</h2><p>ไฟล์เอกสารที่เพิ่งเพิ่มเข้าสู่ระบบ</p></div>
+            <Link className="text-link" href="/documents">ดูคลังเอกสาร <span aria-hidden="true">→</span></Link>
+          </div>
+          {recentDocuments.length === 0 ? (
+            <div className="empty-state">
+              <span aria-hidden="true">📄</span>
+              <h3>ยังไม่มีเอกสารในคลัง</h3>
+              <p>เริ่มต้นด้วยการอัปโหลดเอกสารฉบับแรก</p>
+              <Link className="button button-secondary" href="/upload#documents">อัปโหลดเอกสาร</Link>
             </div>
-            {recentDocuments.length === 0 ? (
-              <div className="empty-state">
-                <span aria-hidden="true">📄</span>
-                <h3>ยังไม่มีเอกสารในคลัง</h3>
-                <p>เริ่มต้นด้วยการอัปโหลดไฟล์เอกสารฉบับแรก</p>
-                <Link className="button button-secondary" href="/upload#documents">อัปโหลดเอกสาร</Link>
-              </div>
-            ) : (
-              <div className="recent-list">
-                {recentDocuments.map((item) => (
-                  <FilePreview
-                    fileId={item.id}
-                    signedUrl={item.signedUrl}
-                    title={item.title}
-                    originalName={item.original_name}
-                    mimeType={item.mime_type}
-                    fileSize={item.file_size}
-                    triggerClassName="recent-item recent-file-preview"
-                    triggerContent={
-                      <>
-                        <DocumentBadge extension={item.extension} />
-                        <span className="recent-info">
-                          <strong>{item.title}</strong>
-                          <small>{documentCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"} · {item.original_name}</small>
-                          <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
-                        </span>
-                        <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
-                      </>
-                    }
-                    key={item.id}
-                  />
-                ))}
-              </div>
-            )}
-          </article>
-
-          <article className="panel latest-panel">
-            <div className="panel-heading">
-              <div><h2>สื่อล่าสุด</h2><p>รูปภาพและวิดีโอที่เพิ่มเข้าสู่คลังสื่อล่าสุด</p></div>
-              <Link className="text-link" href="/media">ดูคลังสื่อ <span aria-hidden="true">→</span></Link>
+          ) : (
+            <div className="recent-list">
+              {recentDocuments.map((item) => (
+                <FilePreview
+                  fileId={item.id}
+                  signedUrl={item.signedUrl}
+                  title={item.title}
+                  originalName={item.original_name}
+                  mimeType={item.mime_type}
+                  fileSize={item.file_size}
+                  triggerClassName="recent-item recent-file-preview"
+                  triggerContent={
+                    <>
+                      <DocumentBadge extension={item.extension} />
+                      <span className="recent-info">
+                        <strong>{item.title}</strong>
+                        <small>{documentCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"} · {item.original_name}</small>
+                        <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
+                      </span>
+                      <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
+                    </>
+                  }
+                  key={item.id}
+                />
+              ))}
             </div>
-            {recentMedia.length === 0 ? (
-              <div className="empty-state">
-                <span aria-hidden="true">▧</span>
-                <h3>ยังไม่มีไฟล์ในคลังสื่อ</h3>
-                <p>เริ่มต้นด้วยการอัปโหลดสื่อชิ้นแรก</p>
-                <Link className="button button-secondary" href="/upload#media">อัปโหลดสื่อ</Link>
-              </div>
-            ) : (
-              <div className="recent-list">
-                {recentMedia.map((item) => (
-                  <FilePreview
-                    fileId={item.id}
-                    signedUrl={item.signedUrl}
-                    title={item.title}
-                    originalName={item.original_name}
-                    mimeType={item.mime_type}
-                    fileSize={item.file_size}
-                    triggerClassName="recent-item recent-file-preview"
-                    triggerContent={
-                      <>
-                        <FilePreviewThumbnail
-                          signedUrl={item.signedUrl}
-                          originalName={item.original_name}
-                          mimeType={item.mime_type}
-                          fileSize={item.file_size}
-                          className="recent-file-thumbnail"
-                        />
-                        <span className="recent-info">
-                          <strong>{item.title}</strong>
-                          <small>{mediaCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"}</small>
-                          <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
-                        </span>
-                        <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
-                      </>
-                    }
-                    key={item.id}
-                  />
-                ))}
-              </div>
-            )}
-          </article>
-        </div>
-
+          )}
+        </article>
+        <article className="panel latest-panel">
+          <div className="panel-heading">
+            <div><h2>สื่อล่าสุด</h2><p>รูปภาพและวิดีโอที่เพิ่มเข้าสู่คลังสื่อล่าสุด</p></div>
+            <Link className="text-link" href="/media">ดูคลังสื่อ <span aria-hidden="true">→</span></Link>
+          </div>
+          {recentMedia.length === 0 ? (
+            <div className="empty-state">
+              <span aria-hidden="true">▧</span>
+              <h3>ยังไม่มีไฟล์ในคลังสื่อ</h3>
+              <p>เริ่มต้นด้วยการอัปโหลดสื่อชิ้นแรก</p>
+              <Link className="button button-secondary" href="/upload#media">อัปโหลดสื่อ</Link>
+            </div>
+          ) : (
+            <div className="recent-list">
+              {recentMedia.map((item) => (
+                <FilePreview
+                  fileId={item.id}
+                  signedUrl={item.signedUrl}
+                  title={item.title}
+                  originalName={item.original_name}
+                  mimeType={item.mime_type}
+                  fileSize={item.file_size}
+                  triggerClassName="recent-item recent-file-preview"
+                  triggerContent={
+                    <>
+                      <FilePreviewThumbnail
+                        signedUrl={item.signedUrl}
+                        originalName={item.original_name}
+                        mimeType={item.mime_type}
+                        fileSize={item.file_size}
+                        className="recent-file-thumbnail"
+                      />
+                      <span className="recent-info">
+                        <strong>{item.title}</strong>
+                        <small>{mediaCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"}</small>
+                        <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
+                      </span>
+                      <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
+                    </>
+                  }
+                  key={item.id}
+                />
+              ))}
+            </div>
+          )}
+        </article>
       </section>
     </div>
   );
