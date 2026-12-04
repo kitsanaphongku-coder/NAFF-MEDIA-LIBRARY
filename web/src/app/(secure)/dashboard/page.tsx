@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import { FilePreview } from "@/components/file-preview";
+import { FilePreview, FilePreviewThumbnail } from "@/components/file-preview";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, LibraryFile } from "@/lib/types";
@@ -16,7 +15,7 @@ const OTHER_PROJECTS_USAGE_ESTIMATE_BYTES = Math.max(
 
 type DashboardMedia = Pick<
   LibraryFile,
-  "id" | "title" | "original_name" | "mime_type" | "stored_name" | "created_at" | "category_id" | "uploaded_by"
+  "id" | "title" | "original_name" | "mime_type" | "stored_name" | "file_size" | "created_at" | "category_id" | "uploaded_by"
 > & { signedUrl: string };
 
 type DashboardDocument = {
@@ -85,6 +84,16 @@ function activityDateLabel(value: string) {
 
 function formatStorageGb(bytes: number) {
   return `${(bytes / STORAGE_QUOTA_BYTES).toFixed(3)} GB`;
+}
+
+function DocumentBadge({ extension }: { extension: string }) {
+  const normalized = extension.toLowerCase();
+  const label = normalized.startsWith("doc") ? "WORD"
+    : normalized.startsWith("xls") ? "EXCEL"
+      : normalized.startsWith("ppt") ? "PPT"
+        : normalized === "txt" || normalized === "csv" ? "TEXT"
+          : normalized === "pdf" ? "PDF" : "FILE";
+  return <span className={`recent-document-badge recent-document-badge-${normalized}`}>{label}</span>;
 }
 
 async function sumFileSizes(
@@ -194,16 +203,6 @@ function StatIcon({ kind }: { kind: "media" | "document" | "category" | "users" 
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></svg>;
 }
 
-function DocumentBadge({ extension }: { extension: string }) {
-  const normalized = extension.toLowerCase();
-  const label = normalized.startsWith("doc") ? "WORD"
-    : normalized.startsWith("xls") ? "EXCEL"
-      : normalized.startsWith("ppt") ? "PPT"
-        : normalized === "txt" || normalized === "csv" ? "TEXT"
-          : normalized === "pdf" ? "PDF" : "FILE";
-  return <span className={`file-type file-type-document file-type-${normalized}`}>{label}</span>;
-}
-
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -250,7 +249,7 @@ export default async function DashboardPage({
     supabase.from("categories").select("*", { count: "exact", head: true }),
     supabase.from("profiles").select("*", { count: "exact", head: true }).eq("is_active", true),
     supabase.from("media_files")
-      .select("id,title,original_name,mime_type,stored_name,created_at,category_id,uploaded_by")
+      .select("id,title,original_name,mime_type,stored_name,file_size,created_at,category_id,uploaded_by")
       .eq("status", "published").order("created_at", { ascending: false }).limit(5),
     supabase.from("documents")
       .select("id,title,original_name,extension,stored_name,mime_type,file_size,created_at,category_id,uploaded_by")
@@ -507,7 +506,7 @@ export default async function DashboardPage({
                     originalName={item.original_name}
                     mimeType={item.mime_type}
                     fileSize={item.file_size}
-                    triggerClassName="recent-item recent-document-preview"
+                    triggerClassName="recent-item recent-file-preview"
                     triggerContent={
                       <>
                         <DocumentBadge extension={item.extension} />
@@ -541,23 +540,33 @@ export default async function DashboardPage({
             ) : (
               <div className="recent-list">
                 {recentMedia.map((item) => (
-                  <a className="recent-item" href={item.signedUrl} key={item.id} target="_blank" rel="noreferrer">
-                    {item.mime_type.startsWith("image/") ? (
-                      <span className="file-type file-type-image">
-                        <Image src={item.signedUrl} alt="" width={74} height={78} unoptimized />
-                      </span>
-                    ) : item.mime_type.startsWith("video/") ? (
-                      <span className="file-type file-type-video">MP4</span>
-                    ) : (
-                      <span className="file-type file-type-document">FILE</span>
-                    )}
-                    <span className="recent-info">
-                      <strong>{item.title}</strong>
-                      <small>{mediaCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"}</small>
-                      <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
-                    </span>
-                    <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
-                  </a>
+                  <FilePreview
+                    fileId={item.id}
+                    signedUrl={item.signedUrl}
+                    title={item.title}
+                    originalName={item.original_name}
+                    mimeType={item.mime_type}
+                    fileSize={item.file_size}
+                    triggerClassName="recent-item recent-file-preview"
+                    triggerContent={
+                      <>
+                        <FilePreviewThumbnail
+                          signedUrl={item.signedUrl}
+                          originalName={item.original_name}
+                          mimeType={item.mime_type}
+                          fileSize={item.file_size}
+                          className="recent-file-thumbnail"
+                        />
+                        <span className="recent-info">
+                          <strong>{item.title}</strong>
+                          <small>{mediaCategoryNames.get(item.category_id) ?? "ไม่ระบุหมวดหมู่"}</small>
+                          <span className="recent-uploader"><span aria-hidden="true">♙</span> อัปโหลดโดย <strong>{item.uploaded_by ? uploaderNames.get(item.uploaded_by) ?? "ไม่ระบุชื่อ" : "ไม่ระบุชื่อ"}</strong></span>
+                        </span>
+                        <time dateTime={item.created_at}>{formattedDate(item.created_at)}</time>
+                      </>
+                    }
+                    key={item.id}
+                  />
                 ))}
               </div>
             )}

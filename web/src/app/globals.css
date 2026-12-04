@@ -113,7 +113,22 @@ input:focus, select:focus, textarea:focus { border-color: #8b83f1; box-shadow: 0
 .batch-download { display: flex; align-items: center; gap: 10px; }
 .media-card-preview { box-sizing: border-box; width: 100%; display: grid; height: 170px; min-height: 170px; max-height: 170px; flex: 0 0 170px; place-items: center; overflow: hidden; padding: 0; border: 0; color: #5b4dbb; background: #f1f0fb; font: inherit; font-weight: 700; cursor: pointer; }
 .media-card-preview:focus-visible { outline: 3px solid #6259e8; outline-offset: -3px; }
-.media-card-preview > img, .media-card-preview > video { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; }
+.file-preview-thumbnail { width: 100%; height: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; overflow: hidden; background: #fff; pointer-events: none; }
+.file-preview-thumbnail > img, .file-preview-thumbnail > video { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; }
+.media-card-preview > .file-preview-thumbnail { width: 100%; height: 100%; }
+.recent-file-thumbnail { width: 58px; height: 64px; flex: 0 0 58px; border: 1px solid #e5e9ef; border-radius: 9px; }
+.recent-file-thumbnail > img, .recent-file-thumbnail > video { object-fit: cover; }
+.recent-file-thumbnail .office-preview-root,
+.recent-file-thumbnail .xlsx-preview-root,
+.recent-file-thumbnail .spreadsheet-preview,
+.recent-file-thumbnail .pptx-preview-root { width: 100%; height: 100%; min-height: 0; max-height: none; }
+.recent-file-thumbnail .office-preview-message { min-height: 0; height: 100%; padding: 5px; font-size: 8px; }
+.recent-file-thumbnail .spreadsheet-preview { overflow: hidden; font-size: 8px; }
+.recent-file-thumbnail .spreadsheet-sheet-name { height: 14px; padding: 2px 4px; font-size: 7px; }
+.recent-file-thumbnail .spreadsheet-table { font-size: 6px; }
+.recent-file-thumbnail .spreadsheet-table th, .recent-file-thumbnail .spreadsheet-table td { height: 15px; padding: 1px 2px; }
+.recent-file-thumbnail .pdf-preview-thumbnail { width: 100%; height: 100%; }
+.file-preview-thumbnail-badge { width: 100%; height: 100%; display: grid; place-items: center; color: #5b4dbb; background: #f1f0fb; font-size: 9px; font-weight: 700; }
 .pdf-preview-thumbnail { width: 100%; height: 100%; display: block; overflow: hidden; background: #fff; pointer-events: none; }
 .pdf-preview-thumbnail iframe { width: 100%; height: 100%; display: block; border: 0; background: #fff; pointer-events: none; }
 .media-card-preview .office-preview-root { width: 100%; height: 100%; min-height: 0; }
@@ -327,7 +342,7 @@ td small { display: block; margin-top: 3px; color: var(--muted); }
   border-top: 1px solid #f0f1f5;
   transition: background .18s ease, padding .18s ease;
 }
-.dashboard-page .recent-document-preview {
+.dashboard-page .recent-file-preview {
   width: 100%;
   border-right: 0;
   border-bottom: 0;
@@ -338,7 +353,7 @@ td small { display: block; margin-top: 3px; color: var(--muted); }
   text-align: left;
   cursor: pointer;
 }
-.dashboard-page .recent-document-preview:focus-visible { outline: 3px solid #6259e8; outline-offset: -3px; }
+.dashboard-page .recent-file-preview:focus-visible { outline: 3px solid #6259e8; outline-offset: -3px; }
 .dashboard-page .recent-item:hover { padding-right: 9px; padding-left: 9px; background: #f8f8ff; }
 .dashboard-page .recent-info { min-width: 0; flex: 1; }
 .dashboard-page .recent-info strong,
@@ -349,19 +364,15 @@ td small { display: block; margin-top: 3px; color: var(--muted); }
 .dashboard-page .recent-info .recent-uploader > span { margin-right: 3px; color: #7168d5; }
 .dashboard-page .recent-info .recent-uploader strong { display: inline; color: #4a5570; font-size: 10px; font-weight: 650; }
 .dashboard-page .recent-item time { flex: 0 0 auto; color: #9199aa; font-size: 10px; white-space: nowrap; }
-.dashboard-page .file-type { width: 37px; height: 39px; display: grid; flex: 0 0 auto; place-items: center; overflow: hidden; border-radius: 10px; font: 700 9px Manrope, sans-serif; }
-.dashboard-page .file-type-image { color: #4167d7; background: #edf2ff; }
-.dashboard-page .file-type-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.dashboard-page .file-type-video { color: #765fd1; background: #f0edff; }
-.dashboard-page .file-type-document { color: #df6e5d; background: #fff0ec; }
-.dashboard-page .file-type-doc,
-.dashboard-page .file-type-docx { color: #4167d7; background: #edf2ff; }
-.dashboard-page .file-type-xls,
-.dashboard-page .file-type-xlsx { color: #148050; background: #e9f8ef; }
-.dashboard-page .file-type-ppt,
-.dashboard-page .file-type-pptx { color: #d55d3c; background: #fff0ec; }
-.dashboard-page .file-type-txt,
-.dashboard-page .file-type-csv { color: #765fd1; background: #f0edff; }
+.dashboard-page .recent-document-badge { width: 37px; height: 39px; display: grid; flex: 0 0 37px; place-items: center; overflow: hidden; border-radius: 10px; color: #df6e5d; background: #fff0ec; font: 700 9px Manrope, sans-serif; }
+.dashboard-page .recent-document-badge-doc,
+.dashboard-page .recent-document-badge-docx { color: #4167d7; background: #edf2ff; }
+.dashboard-page .recent-document-badge-xls,
+.dashboard-page .recent-document-badge-xlsx { color: #148050; background: #e9f8ef; }
+.dashboard-page .recent-document-badge-ppt,
+.dashboard-page .recent-document-badge-pptx { color: #d55d3c; background: #fff0ec; }
+.dashboard-page .recent-document-badge-txt,
+.dashboard-page .recent-document-badge-csv { color: #765fd1; background: #f0edff; }
 .dashboard-page .category-list { border-top: 1px solid #f0f1f5; }
 .dashboard-page .category-stat { min-height: 58px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #f0f1f5; }
 .dashboard-page .category-number { color: #b2bad0; font: 600 10px Manrope, sans-serif; }

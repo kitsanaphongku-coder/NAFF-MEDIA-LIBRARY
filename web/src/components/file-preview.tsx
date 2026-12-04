@@ -9,6 +9,63 @@ import { SpreadsheetPreview } from "@/components/spreadsheet-preview";
 import { TextFilePreview } from "@/components/text-file-preview";
 import { XlsxFilePreview } from "@/components/xlsx-file-preview";
 
+export function FilePreviewThumbnail({
+  signedUrl,
+  originalName,
+  mimeType,
+  fileSize,
+  className = "",
+}: {
+  signedUrl: string;
+  originalName: string;
+  mimeType: string;
+  fileSize: number;
+  className?: string;
+}) {
+  const extension = originalName.split(".").pop()?.toLowerCase() ?? "";
+  const badge = extension.startsWith("doc") ? "WORD"
+    : extension.startsWith("xls") ? "EXCEL"
+      : extension.startsWith("ppt") ? "PPT"
+        : extension.toUpperCase() || "FILE";
+
+  return (
+    <div className={`file-preview-thumbnail ${className}`} aria-hidden="true" inert>
+      {mimeType.startsWith("image/") ? (
+        <Image src={signedUrl} alt="" width={600} height={400} unoptimized />
+      ) : mimeType.startsWith("video/") ? (
+        <video
+          src={signedUrl}
+          muted
+          playsInline
+          preload="metadata"
+          onLoadedMetadata={(event) => {
+            const video = event.currentTarget;
+            if (Number.isFinite(video.duration) && video.duration > 0) {
+              video.currentTime = Math.min(0.1, video.duration / 2);
+            }
+          }}
+        />
+      ) : ["xls", "xlsx"].includes(extension) ? (
+        <XlsxFilePreview signedUrl={signedUrl} fileName={originalName} fileSize={fileSize} compact />
+      ) : extension === "csv" ? (
+        <SpreadsheetPreview signedUrl={signedUrl} fileSize={fileSize} />
+      ) : mimeType === "application/pdf" ? (
+        <span className="pdf-preview-thumbnail">
+          <iframe src={signedUrl} title="" tabIndex={-1} loading="lazy" />
+        </span>
+      ) : extension === "docx" ? (
+        <DocxFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
+      ) : extension === "pptx" ? (
+        <PptxFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
+      ) : extension === "txt" ? (
+        <TextFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
+      ) : (
+        <span className="file-preview-thumbnail-badge">{badge}</span>
+      )}
+    </div>
+  );
+}
+
 export function FilePreview({
   fileId,
   signedUrl,
@@ -33,7 +90,6 @@ export function FilePreview({
   const video = mimeType.startsWith("video/");
   const pdf = mimeType === "application/pdf";
   const extension = originalName.split(".").pop()?.toLowerCase() ?? "";
-  const badge = extension.toUpperCase() || "FILE";
 
   return (
     <>
@@ -50,27 +106,14 @@ export function FilePreview({
           }
         }}
       >
-        {triggerContent ?? (image ? (
-          <Image src={signedUrl} alt="" width={600} height={400} unoptimized />
-        ) : video ? (
-          <video src={signedUrl} muted preload="metadata" />
-        ) : ["xls", "xlsx"].includes(extension) ? (
-          <XlsxFilePreview signedUrl={signedUrl} fileName={originalName} fileSize={fileSize} compact />
-        ) : extension === "csv" ? (
-          <SpreadsheetPreview signedUrl={signedUrl} fileSize={fileSize} />
-        ) : pdf ? (
-          <span className="pdf-preview-thumbnail">
-            <iframe src={signedUrl} title="" aria-hidden="true" tabIndex={-1} loading="lazy" />
-          </span>
-        ) : extension === "docx" ? (
-          <DocxFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
-        ) : extension === "pptx" ? (
-          <PptxFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
-        ) : extension === "txt" ? (
-          <TextFilePreview signedUrl={signedUrl} fileSize={fileSize} compact />
-        ) : (
-          <span>{badge}</span>
-        ))}
+        {triggerContent ?? (
+          <FilePreviewThumbnail
+            signedUrl={signedUrl}
+            originalName={originalName}
+            mimeType={mimeType}
+            fileSize={fileSize}
+          />
+        )}
       </div>
       <dialog
         className="file-preview-dialog"

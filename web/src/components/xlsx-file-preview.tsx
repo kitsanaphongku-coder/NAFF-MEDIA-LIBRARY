@@ -102,7 +102,7 @@ export function XlsxFilePreview({
       <Viewer
         file={file}
         fileName={fileName}
-        height={compact ? 170 : "100%"}
+        height="100%"
         locale="th-TH"
         maxFileSizeBytes={MAX_PREVIEW_BYTES}
         readOnly
