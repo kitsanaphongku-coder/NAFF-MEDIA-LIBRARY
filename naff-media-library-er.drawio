@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net" modified="2026-12-04T02:08:00.000Z" agent="Copilot" version="24.7.17" type="device">
+  <diagram id="naff-media-library-er" name="NAFF Media Library ERD">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="NAFF Media Library — ER Diagram (Supabase PostgreSQL)" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=24;fontStyle=1;fontColor=#202A42;" vertex="1" parent="1">
+          <mxGeometry x="50" y="25" width="900" height="45" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="โครงสร้างตาราง public และตาราง auth.users ที่ profiles อ้างอิง" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontColor=#6C7690;" vertex="1" parent="1">
+          <mxGeometry x="52" y="66" width="900" height="28" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="auth_users" value="&lt;b&gt;auth.users&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c7690&quot;&gt;Supabase Auth จัดการ&lt;/font&gt;&lt;hr&gt;PK · id : uuid&lt;br&gt;ข้อมูลบัญชีเข้าสู่ระบบ" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#FFFFFF;strokeColor=#7886A5;strokeWidth=1.5;fontColor=#202A42;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="170" width="300" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="profiles" value="&lt;b&gt;profiles&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c7690&quot;&gt;โปรไฟล์และสิทธิ์ผู้ใช้&lt;/font&gt;&lt;hr&gt;PK, FK · id : uuid → auth.users.id&lt;br&gt;UNIQUE · email : text&lt;br&gt;name : text&lt;br&gt;role : app_role&lt;br&gt;is_active : boolean&lt;br&gt;created_at : timestamptz&lt;br&gt;updated_at : timestamptz&lt;br&gt;last_seen : timestamptz" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#FFFFFF;strokeColor=#33446D;strokeWidth=2;fontColor=#202A42;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="130" width="430" height="300" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="categories" value="&lt;b&gt;categories&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c7690&quot;&gt;หมวดหมู่สื่อ&lt;/font&gt;&lt;hr&gt;PK · id : bigint&lt;br&gt;UNIQUE · name : varchar(100)&lt;br&gt;description : varchar(255), NULL&lt;br&gt;created_at : timestamptz" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#FFFFFF;strokeColor=#7886A5;strokeWidth=1.5;fontColor=#202A42;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="590" width="330" height="210" as="geometry"/>
+        </mxCell>
+        <mxCell id="media_files" value="&lt;b&gt;media_files&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c7690&quot;&gt;ไฟล์รูปภาพและวิดีโอ&lt;/font&gt;&lt;hr&gt;PK · id : uuid&lt;br&gt;FK · category_id : bigint → categories.id&lt;br&gt;FK, NULL · uploaded_by : uuid → profiles.id&lt;br&gt;status : library_status&lt;br&gt;title : varchar(180)&lt;br&gt;description : text, NULL&lt;br&gt;original_name : varchar(255)&lt;br&gt;UNIQUE · stored_name : text&lt;br&gt;mime_type : varchar(100)&lt;br&gt;file_size : bigint (1–50 MB)&lt;br&gt;created_at : timestamptz&lt;br&gt;updated_at : timestamptz" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#FFFFFF;strokeColor=#6259D8;strokeWidth=2;fontColor=#202A42;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="430" y="570" width="450" height="400" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="document_categories" value="&lt;b&gt;document_categories&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c7690&quot;&gt;หมวดหมู่เอกสาร&lt;/font&gt;&lt;hr&gt;PK · id : bigint&lt;br&gt;UNIQUE · name : varchar(100)&lt;br&gt;description : varchar(255), NULL&lt;br&gt;created_at : timestamptz" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#FFFFFF;strokeColor=#7886A5;strokeWidth=1.5;fontColor=#202A42;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="250" width="350" height="210" as="geometry"/>
+        </mxCell>
+        <mxCell id="documents" value="&lt;b&gt;documents&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c7690&quot;&gt;เอกสารและไฟล์ตาราง&lt;/font&gt;&lt;hr&gt;PK · id : uuid&lt;br&gt;FK, NULL · uploaded_by : uuid → profiles.id&lt;br&gt;FK · category_id : bigint → document_categories.id&lt;br&gt;status : library_status&lt;br&gt;title : varchar(180)&lt;br&gt;description : text, NULL&lt;br&gt;original_name : varchar(255)&lt;br&gt;UNIQUE · stored_name : text&lt;br&gt;extension : varchar(10)&lt;br&gt;mime_type : varchar(150)&lt;br&gt;file_size : bigint (1–50 MB)&lt;br&gt;created_at : timestamptz" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#FFFFFF;strokeColor=#248C79;strokeWidth=2;fontColor=#202A42;fontSize=13;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="990" y="570" width="500" height="400" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="auth_profiles" value="1 : 1 · profiles.id = auth.users.id&lt;br&gt;ON DELETE CASCADE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7784A6;strokeWidth=1.5;fontSize=11;fontColor=#58647F;labelBackgroundColor=#F8FAFF;" edge="1" parent="1" source="auth_users" target="profiles">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="245"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="category_media" value="1 : 0..* · category_id&lt;br&gt;ON DELETE RESTRICT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7784A6;strokeWidth=1.5;fontSize=11;fontColor=#58647F;labelBackgroundColor=#F8FAFF;" edge="1" parent="1" source="categories" target="media_files">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="405" y="695"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="profile_media" value="1 : 0..* · uploaded_by (NULL ได้)&lt;br&gt;ON DELETE SET NULL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7784A6;strokeWidth=1.5;fontSize=11;fontColor=#58647F;labelBackgroundColor=#F8FAFF;" edge="1" parent="1" source="profiles" target="media_files">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="680" y="500"/>
+              <mxPoint x="390" y="500"/>
+              <mxPoint x="390" y="715"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="profile_documents" value="1 : 0..* · uploaded_by (NULL ได้)&lt;br&gt;ON DELETE SET NULL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7784A6;strokeWidth=1.5;fontSize=11;fontColor=#58647F;labelBackgroundColor=#F8FAFF;" edge="1" parent="1" source="profiles" target="documents">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="500"/>
+              <mxPoint x="950" y="500"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="document_category_documents" value="1 : 0..* · category_id&lt;br&gt;ON DELETE RESTRICT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#7784A6;strokeWidth=1.5;fontSize=11;fontColor=#58647F;labelBackgroundColor=#F8FAFF;" edge="1" parent="1" source="document_categories" target="documents">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1365" y="510"/>
+              <mxPoint x="1365" y="535"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="notes" value="&lt;b&gt;หมายเหตุ&lt;/b&gt;&lt;br&gt;• role = admin / staff&lt;br&gt;• library_status = draft / published&lt;br&gt;• ไฟล์จริงอยู่ใน Storage bucket library; stored_name เก็บ path ของไฟล์ ไม่ใช่ตารางแยก" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#F1F3FB;strokeColor=#DCE2EF;fontColor=#58647F;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="850" width="330" height="130" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

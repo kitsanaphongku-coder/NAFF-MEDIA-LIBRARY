@@ -1,4 +1,4 @@
-import { createStaffUser, deleteUserAccount, resetUserPassword, updateUserAccess } from "@/lib/actions/users";
+import { createStaffUser, deleteUserAccount, resetUserPassword, updateUserAccess, updateUserName } from "@/lib/actions/users";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -6,10 +6,10 @@ import type { Profile } from "@/lib/types";
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string; passwordChanged?: string; deleted?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; nameChanged?: string; passwordChanged?: string; deleted?: string }>;
 }) {
   await requireAdmin();
-  const { error, saved, passwordChanged, deleted } = await searchParams;
+  const { error, saved, nameChanged, passwordChanged, deleted } = await searchParams;
   const supabase = await createClient();
   const { data, error: queryError } = await supabase
     .from("profiles")
@@ -20,9 +20,10 @@ export default async function UsersPage({
 
   return (
     <>
-      <section className="page-heading"><p className="eyebrow">ACCOUNT SETTINGS</p><h1>จัดการผู้ใช้งาน</h1><p className="muted">เพิ่มบัญชี กำหนดสิทธิ์ และตั้งรหัสผ่านใหม่</p></section>
+      <section className="page-heading"><p className="eyebrow">ACCOUNT SETTINGS</p><h1>จัดการผู้ใช้งาน</h1><p className="muted">แก้ไขชื่อ เพิ่มบัญชี กำหนดสิทธิ์ และตั้งรหัสผ่านใหม่</p></section>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {saved && <div className="alert alert-success" role="status">บันทึกเรียบร้อยแล้ว</div>}
+      {nameChanged && <div className="alert alert-success" role="status">เปลี่ยนชื่อผู้ใช้เรียบร้อยแล้ว</div>}
       {passwordChanged && <div className="alert alert-success" role="status">เปลี่ยนรหัสผ่านผู้ใช้เรียบร้อยแล้ว</div>}
       {deleted && <div className="alert alert-success" role="status">ลบบัญชีแล้ว โดยไฟล์และเอกสารยังคงอยู่</div>}
       <section className="panel form-panel">
@@ -37,12 +38,22 @@ export default async function UsersPage({
         </form>
       </section>
       <section className="panel users-panel">
-        <div className="panel-heading"><div><h2>บัญชีทั้งหมด</h2><p>{users.length} บัญชี</p></div></div>
-        <div className="table-wrap"><table><thead><tr><th>ชื่อ / อีเมล</th><th>สิทธิ์</th><th>สถานะ</th><th>บันทึก</th></tr></thead><tbody>
-          {users.map((user) => (
-            <tr key={user.id}>
+        <div className="panel-heading"><div><h2>บัญชีทั้งหมด</h2><p>{users.length} บัญชี · เปลี่ยนสิทธิ์หรือสถานะแล้วกดบันทึกในแถวนั้น</p></div></div>
+        <div className="table-wrap"><table><colgroup><col className="user-column" /><col className="role-column" /><col className="status-column" /><col className="save-column" /></colgroup><thead><tr><th>ชื่อ / อีเมล</th><th>สิทธิ์บัญชี</th><th>สถานะบัญชี</th><th>บันทึก</th></tr></thead><tbody>
+          {users.map((user) => {
+            const accessFormId = `user-access-${user.id}`;
+            return (
+              <tr key={user.id}>
               <td>
                 <strong>{user.name}</strong><small>{user.email}</small>
+                <details className="inline-edit">
+                  <summary>เปลี่ยนชื่อ</summary>
+                  <form action={updateUserName} className="form-stack">
+                    <input type="hidden" name="id" value={user.id} />
+                    <label>ชื่อที่แสดง<input name="name" defaultValue={user.name} maxLength={120} required /></label>
+                    <button className="button button-secondary button-small" type="submit">บันทึกชื่อ</button>
+                  </form>
+                </details>
                 <details className="inline-edit">
                   <summary>เปลี่ยนรหัสผ่าน</summary>
                   <form action={resetUserPassword} className="form-stack">
@@ -63,16 +74,15 @@ export default async function UsersPage({
                   </form>
                 </details>
               </td>
-              <td><form action={updateUserAccess} className="row-actions">
+              <td><select form={accessFormId} name="role" defaultValue={user.role} aria-label={`สิทธิ์บัญชี ${user.email}`}><option value="staff">เจ้าหน้าที่</option><option value="admin">ผู้ดูแลระบบ</option></select></td>
+              <td><select form={accessFormId} name="is_active" defaultValue={String(user.is_active)} aria-label={`สถานะบัญชี ${user.email}`}><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select></td>
+              <td><form id={accessFormId} action={updateUserAccess} className="row-actions">
                 <input type="hidden" name="id" value={user.id} />
-                <select name="role" defaultValue={user.role} aria-label={`สิทธิ์ ${user.email}`}><option value="staff">เจ้าหน้าที่</option><option value="admin">ผู้ดูแลระบบ</option></select>
-                <select name="is_active" defaultValue={String(user.is_active)} aria-label={`สถานะ ${user.email}`}><option value="true">เปิดใช้งาน</option><option value="false">ปิดใช้งาน</option></select>
                 <button className="button button-secondary button-small" type="submit">บันทึก</button>
               </form></td>
-              <td>{user.is_active ? "ใช้งานได้" : "ปิดใช้งาน"}</td>
-              <td>{user.role === "admin" ? "ผู้ดูแล" : "เจ้าหน้าที่"}</td>
-            </tr>
-          ))}
+              </tr>
+            );
+          })}
           {!users.length && <tr><td colSpan={4}>ยังไม่มีผู้ใช้</td></tr>}
         </tbody></table></div>
       </section>

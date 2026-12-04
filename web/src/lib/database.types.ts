@@ -64,6 +64,10 @@ export type Database = {
       is_active_user: { Args: Record<string, never>; Returns: boolean };
       is_admin: { Args: Record<string, never>; Returns: boolean };
       can_access_library_object: { Args: { object_name: string }; Returns: boolean };
+      get_published_uploader_names: {
+        Args: { p_uploader_ids: string[] };
+        Returns: { id: string; name: string }[];
+      };
     };
     Enums: {
       app_role: AppRole;

@@ -125,7 +125,7 @@ export async function deleteLibraryFile(formData: FormData) {
   if (error) throw new Error(`ลบข้อมูลไฟล์ไม่สำเร็จ: ${error.message}`);
   revalidatePath(`/${kind}`);
   revalidatePath("/dashboard");
-  redirect(`/${kind}?saved=1`);
+  redirect(`/${kind}?deleted=1`);
 }
 
 export async function getBatchDownloadLinks(

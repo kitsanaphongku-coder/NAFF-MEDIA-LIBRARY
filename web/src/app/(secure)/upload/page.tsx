@@ -1,4 +1,4 @@
-import { UploadForm } from "@/components/upload-form";
+import { UploadTabs } from "@/components/upload-tabs";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/lib/types";
@@ -19,9 +19,7 @@ export default async function UploadPage() {
   return (
     <>
       <section className="page-heading"><p className="eyebrow">ADD TO LIBRARY</p><h1>อัปโหลดไฟล์</h1><p className="muted">เพิ่มสื่อหรือเอกสารเข้าสู่คลัง NAFF</p></section>
-      <div className="library-tabs"><a className="library-tab active" href="#media">สื่อ</a><a className="library-tab" href="#documents">เอกสาร</a></div>
-      <section id="media" className="upload-section"><h2>อัปโหลดสื่อ</h2><UploadForm kind="media" categories={mediaCategories} /></section>
-      <section id="documents" className="upload-section"><h2>อัปโหลดเอกสาร</h2><UploadForm kind="documents" categories={documentCategories} /></section>
+      <UploadTabs mediaCategories={mediaCategories} documentCategories={documentCategories} />
     </>
   );
 }

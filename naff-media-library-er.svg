@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1160" viewBox="0 0 1600 1160" role="img" aria-labelledby="title description">
+  <title id="title">ER Diagram - NAFF Media Library</title>
+  <desc id="description">Entity relationship diagram for the current Supabase database schema, showing profiles, media files, documents, and their category tables.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8faff"/>
+      <stop offset="1" stop-color="#f1f3fb"/>
+    </linearGradient>
+    <linearGradient id="header" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#202d4d"/>
+      <stop offset="1" stop-color="#33446d"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#273457" flood-opacity=".10"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 9 4.5 0 9Z" fill="#7784a6"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif; fill: #202a42; }
+      .title { font-size: 34px; font-weight: 750; letter-spacing: -.5px; }
+      .subtitle { font-size: 16px; fill: #6c7690; }
+      .box { fill: #fff; stroke: #e1e6f0; stroke-width: 1.5; }
+      .entity-title { font-size: 18px; font-weight: 700; fill: #fff; }
+      .entity-note { font-size: 11px; fill: #d7def0; }
+      .field { font-size: 13px; }
+      .type { font-size: 12px; fill: #7a849a; }
+      .tag { font-size: 10px; font-weight: 750; }
+      .relation { fill: none; stroke: #7784a6; stroke-width: 2; marker-end: url(#arrow); }
+      .relation-label { font-size: 11px; font-weight: 650; fill: #58647f; }
+      .cardinality { font-size: 11px; font-weight: 750; fill: #6558cb; }
+      .legend { font-size: 12px; fill: #64708a; }
+      .footer { font-size: 12px; fill: #66718a; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1160" fill="url(#background)"/>
+  <circle cx="1480" cy="90" r="220" fill="#8c85e8" opacity=".045"/>
+  <circle cx="90" cy="1060" r="240" fill="#52b9a2" opacity=".045"/>
+
+  <text x="64" y="72" class="title">ER Diagram — NAFF Media Library</text>
+  <text x="66" y="104" class="subtitle">โครงสร้างฐานข้อมูล Supabase PostgreSQL ปัจจุบัน · ตารางหลักและความสัมพันธ์</text>
+
+  <g transform="translate(1010 63)">
+    <rect width="526" height="58" rx="14" fill="#fff" stroke="#e4e8f1"/>
+    <text x="18" y="35" class="tag" fill="#6558cb">PK</text>
+    <text x="43" y="35" class="legend">Primary key</text>
+    <text x="147" y="35" class="tag" fill="#16866e">FK</text>
+    <text x="172" y="35" class="legend">Foreign key</text>
+    <text x="282" y="35" class="tag" fill="#d87936">UNIQUE</text>
+    <text x="339" y="35" class="legend">ห้ามซ้ำ</text>
+    <text x="414" y="35" class="tag" fill="#8b93a5">NULL</text>
+    <text x="452" y="35" class="legend">ว่างได้</text>
+  </g>
+
+  <g aria-label="Relationships">
+    <path class="relation" d="M410 222 H575"/>
+    <text x="425" y="208" class="cardinality">1</text>
+    <text x="548" y="208" class="cardinality">1</text>
+    <rect x="436" y="226" width="119" height="24" rx="12" fill="#fff" stroke="#e4e8f1"/>
+    <text x="495" y="242" class="relation-label" text-anchor="middle">profiles.id = auth.users.id</text>
+
+    <path class="relation" d="M410 697 H430 V674 H455"/>
+    <text x="414" y="690" class="cardinality">1</text>
+    <text x="434" y="665" class="cardinality">0..*</text>
+    <text x="414" y="719" class="relation-label">category_id</text>
+
+    <path class="relation" d="M700 480 V520 H530 V706 H455"/>
+    <text x="706" y="500" class="cardinality">1</text>
+    <text x="459" y="698" class="cardinality">0..*</text>
+    <text x="536" y="600" class="relation-label">uploaded_by</text>
+
+    <path class="relation" d="M930 480 V520 H990 V674 H1010"/>
+    <text x="936" y="500" class="cardinality">1</text>
+    <text x="1015" y="666" class="cardinality">0..*</text>
+    <text x="995" y="600" class="relation-label">uploaded_by</text>
+
+    <path class="relation" d="M1355 455 V520 H1548 V706 H1530"/>
+    <text x="1367" y="478" class="cardinality">1</text>
+    <text x="1532" y="698" class="cardinality">0..*</text>
+    <text x="1400" y="512" class="relation-label">category_id</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect class="box" x="60" y="155" width="350" height="142" rx="15"/>
+    <path d="M75 155h320a15 15 0 0 1 15 15v39H60v-39a15 15 0 0 1 15-15Z" fill="url(#header)"/>
+    <text x="82" y="186" class="entity-title">auth.users</text>
+    <text x="82" y="199" class="entity-note">ตารางระบบที่ Supabase Auth จัดการ</text>
+    <line x1="60" y1="209" x2="410" y2="209" stroke="#edf0f6"/>
+    <text x="82" y="237" class="field">id</text><text x="245" y="237" class="type">uuid</text>
+    <text x="350" y="237" class="tag" fill="#6558cb">PK</text>
+    <text x="82" y="270" class="type">รายละเอียดบัญชีรับรองตัวตนจัดการโดย Supabase</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect class="box" x="575" y="120" width="450" height="360" rx="15"/>
+    <path d="M590 120h420a15 15 0 0 1 15 15v40H575v-40a15 15 0 0 1 15-15Z" fill="url(#header)"/>
+    <text x="598" y="151" class="entity-title">profiles</text>
+    <text x="598" y="166" class="entity-note">โปรไฟล์และสิทธิ์ผู้ใช้ในระบบ</text>
+    <line x1="575" y1="175" x2="1025" y2="175" stroke="#edf0f6"/>
+    <text x="598" y="201" class="field">id</text><text x="815" y="201" class="type">uuid</text><text x="943" y="201" class="tag" fill="#6558cb">PK</text><text x="972" y="201" class="tag" fill="#16866e">FK</text>
+    <text x="598" y="235" class="field">email</text><text x="815" y="235" class="type">text</text><text x="943" y="235" class="tag" fill="#d87936">UNIQUE</text>
+    <text x="598" y="269" class="field">name</text><text x="815" y="269" class="type">text</text>
+    <text x="598" y="303" class="field">role</text><text x="815" y="303" class="type">app_role</text>
+    <text x="598" y="337" class="field">is_active</text><text x="815" y="337" class="type">boolean</text>
+    <text x="598" y="371" class="field">created_at</text><text x="815" y="371" class="type">timestamptz</text>
+    <text x="598" y="405" class="field">updated_at</text><text x="815" y="405" class="type">timestamptz</text>
+    <text x="598" y="439" class="field">last_seen</text><text x="815" y="439" class="type">timestamptz</text>
+    <text x="598" y="465" class="type">id อ้างถึง auth.users.id · ลบบัญชีแล้วลบโปรไฟล์ตาม</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect class="box" x="1180" y="235" width="350" height="220" rx="15"/>
+    <path d="M1195 235h320a15 15 0 0 1 15 15v40h-350v-40a15 15 0 0 1 15-15Z" fill="url(#header)"/>
+    <text x="1203" y="266" class="entity-title">document_categories</text>
+    <text x="1203" y="281" class="entity-note">หมวดหมู่เอกสาร</text>
+    <line x1="1180" y1="290" x2="1530" y2="290" stroke="#edf0f6"/>
+    <text x="1203" y="319" class="field">id</text><text x="1400" y="319" class="type">bigint</text><text x="1475" y="319" class="tag" fill="#6558cb">PK</text>
+    <text x="1203" y="351" class="field">name</text><text x="1400" y="351" class="type">varchar(100)</text><text x="1475" y="351" class="tag" fill="#d87936">UNIQUE</text>
+    <text x="1203" y="383" class="field">description</text><text x="1400" y="383" class="type">varchar(255) · NULL</text>
+    <text x="1203" y="415" class="field">created_at</text><text x="1400" y="415" class="type">timestamptz</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect class="box" x="60" y="600" width="350" height="220" rx="15"/>
+    <path d="M75 600h320a15 15 0 0 1 15 15v40H60v-40a15 15 0 0 1 15-15Z" fill="url(#header)"/>
+    <text x="82" y="631" class="entity-title">categories</text>
+    <text x="82" y="646" class="entity-note">หมวดหมู่สื่อ</text>
+    <line x1="60" y1="655" x2="410" y2="655" stroke="#edf0f6"/>
+    <text x="82" y="684" class="field">id</text><text x="279" y="684" class="type">bigint</text><text x="355" y="684" class="tag" fill="#6558cb">PK</text>
+    <text x="82" y="716" class="field">name</text><text x="279" y="716" class="type">varchar(100)</text><text x="355" y="716" class="tag" fill="#d87936">UNIQUE</text>
+    <text x="82" y="748" class="field">description</text><text x="279" y="748" class="type">varchar(255) · NULL</text>
+    <text x="82" y="780" class="field">created_at</text><text x="279" y="780" class="type">timestamptz</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect class="box" x="455" y="560" width="490" height="470" rx="15"/>
+    <path d="M470 560h460a15 15 0 0 1 15 15v40H455v-40a15 15 0 0 1 15-15Z" fill="#6259d8"/>
+    <text x="478" y="591" class="entity-title">media_files</text>
+    <text x="478" y="606" class="entity-note">ไฟล์รูปภาพและวิดีโอ · สูงสุด 50 MB</text>
+    <line x1="455" y1="615" x2="945" y2="615" stroke="#edf0f6"/>
+    <text x="478" y="642" class="field">id</text><text x="746" y="642" class="type">uuid</text><text x="861" y="642" class="tag" fill="#6558cb">PK</text>
+    <text x="478" y="674" class="field">category_id</text><text x="746" y="674" class="type">bigint</text><text x="861" y="674" class="tag" fill="#16866e">FK</text>
+    <text x="478" y="706" class="field">uploaded_by</text><text x="746" y="706" class="type">uuid · NULL</text><text x="861" y="706" class="tag" fill="#16866e">FK</text>
+    <text x="478" y="738" class="field">status</text><text x="746" y="738" class="type">library_status</text>
+    <text x="478" y="770" class="field">title</text><text x="746" y="770" class="type">varchar(180)</text>
+    <text x="478" y="802" class="field">description</text><text x="746" y="802" class="type">text · NULL</text>
+    <text x="478" y="834" class="field">original_name</text><text x="746" y="834" class="type">varchar(255)</text>
+    <text x="478" y="866" class="field">stored_name</text><text x="746" y="866" class="type">text</text><text x="861" y="866" class="tag" fill="#d87936">UNIQUE</text>
+    <text x="478" y="898" class="field">mime_type</text><text x="746" y="898" class="type">varchar(100)</text>
+    <text x="478" y="930" class="field">file_size</text><text x="746" y="930" class="type">bigint</text>
+    <text x="478" y="962" class="field">created_at</text><text x="746" y="962" class="type">timestamptz</text>
+    <text x="478" y="994" class="field">updated_at</text><text x="746" y="994" class="type">timestamptz</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect class="box" x="1010" y="560" width="520" height="470" rx="15"/>
+    <path d="M1025 560h490a15 15 0 0 1 15 15v40h-520v-40a15 15 0 0 1 15-15Z" fill="#248c79"/>
+    <text x="1033" y="591" class="entity-title">documents</text>
+    <text x="1033" y="606" class="entity-note">เอกสารสำนักงานและไฟล์ตาราง · สูงสุด 50 MB</text>
+    <line x1="1010" y1="615" x2="1530" y2="615" stroke="#edf0f6"/>
+    <text x="1033" y="642" class="field">id</text><text x="1310" y="642" class="type">uuid</text><text x="1445" y="642" class="tag" fill="#6558cb">PK</text>
+    <text x="1033" y="674" class="field">uploaded_by</text><text x="1310" y="674" class="type">uuid · NULL</text><text x="1445" y="674" class="tag" fill="#16866e">FK</text>
+    <text x="1033" y="706" class="field">category_id</text><text x="1310" y="706" class="type">bigint</text><text x="1445" y="706" class="tag" fill="#16866e">FK</text>
+    <text x="1033" y="738" class="field">status</text><text x="1310" y="738" class="type">library_status</text>
+    <text x="1033" y="770" class="field">title</text><text x="1310" y="770" class="type">varchar(180)</text>
+    <text x="1033" y="802" class="field">description</text><text x="1310" y="802" class="type">text · NULL</text>
+    <text x="1033" y="834" class="field">original_name</text><text x="1310" y="834" class="type">varchar(255)</text>
+    <text x="1033" y="866" class="field">stored_name</text><text x="1310" y="866" class="type">text</text><text x="1445" y="866" class="tag" fill="#d87936">UNIQUE</text>
+    <text x="1033" y="898" class="field">extension</text><text x="1310" y="898" class="type">varchar(10)</text>
+    <text x="1033" y="930" class="field">mime_type</text><text x="1310" y="930" class="type">varchar(150)</text>
+    <text x="1033" y="962" class="field">file_size</text><text x="1310" y="962" class="type">bigint</text>
+    <text x="1033" y="994" class="field">created_at</text><text x="1310" y="994" class="type">timestamptz</text>
+  </g>
+
+  <g transform="translate(60 1060)">
+    <rect width="1470" height="64" rx="14" fill="#fff" stroke="#e1e6f0"/>
+    <text x="22" y="27" class="footer"><tspan font-weight="700" fill="#202a42">ความสัมพันธ์:</tspan> categories 1 → หลาย media_files · document_categories 1 → หลาย documents · profiles 1 → หลายไฟล์ที่อัปโหลด</text>
+    <text x="22" y="48" class="footer">uploaded_by อนุญาตให้ว่าง; ลบบัญชีแล้วค่าเป็น NULL · ไฟล์จริงอยู่ใน Storage bucket library · role: admin/staff · status: draft/published</text>
+  </g>
+</svg>

@@ -33,6 +33,36 @@ export async function createStaffUser(formData: FormData) {
   redirect("/settings/users?saved=1");
 }
 
+export async function updateUserName(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    redirect(`/settings/users?error=${encodeURIComponent("บัญชีไม่ถูกต้อง")}`);
+  }
+  if (!name || name.length > 120) {
+    redirect(`/settings/users?error=${encodeURIComponent("กรุณากรอกชื่อไม่เกิน 120 ตัวอักษร")}`);
+  }
+
+  const supabase = await createClient();
+  const { data: target, error: targetError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  if (targetError) throw new Error(`ตรวจสอบบัญชีไม่สำเร็จ: ${targetError.message}`);
+  if (!target) redirect(`/settings/users?error=${encodeURIComponent("ไม่พบบัญชีนี้")}`);
+
+  const { error } = await supabase.from("profiles").update({ name }).eq("id", id);
+  if (error) {
+    redirect(`/settings/users?error=${encodeURIComponent(`เปลี่ยนชื่อไม่สำเร็จ: ${error.message}`)}`);
+  }
+
+  revalidatePath("/settings/users");
+  revalidatePath("/dashboard");
+  redirect("/settings/users?nameChanged=1");
+}
+
 export async function resetUserPassword(formData: FormData) {
   await requireAdmin();
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {

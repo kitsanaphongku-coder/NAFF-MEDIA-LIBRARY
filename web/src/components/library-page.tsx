@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { changeFileStatus, deleteLibraryFile } from "@/lib/actions/library";
 import { BatchDownload } from "@/components/batch-download";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { FilePreview } from "@/components/file-preview";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, LibraryFile, Profile } from "@/lib/types";
@@ -23,7 +24,7 @@ export async function LibraryPage({
 }: {
   kind: LibraryKind;
   profile: Profile;
-  searchParams: Promise<{ q?: string; category?: string; status?: string; from?: string; to?: string; saved?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; status?: string; from?: string; to?: string; saved?: string; deleted?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const status = params.status === "draft" ? "draft" : "published";
@@ -79,6 +80,7 @@ export async function LibraryPage({
     <>
       <section className="page-heading heading-row"><div><p className="eyebrow">{kind === "media" ? "MEDIA LIBRARY" : "DOCUMENT LIBRARY"}</p><h1>{title}</h1><p className="muted">ค้นหา ดูตัวอย่าง และจัดการไฟล์ในคลัง</p></div><Link className="button button-primary" href="/upload">＋ {uploadLabel}</Link></section>
       {params.error && <div className="alert alert-error" role="alert">{params.error}</div>}
+      {params.deleted && <div className="alert alert-success" role="status">ลบไฟล์เรียบร้อยแล้ว</div>}
       {params.saved && <div className="alert alert-success" role="status">บันทึกเรียบร้อยแล้ว</div>}
       <div className="library-tabs">
         <Link className={`library-tab ${status === "published" ? "active" : ""}`} href={`/${kind}`}>เผยแพร่แล้ว <span>{publishedCountResult.count ?? 0}</span></Link>
@@ -116,7 +118,16 @@ export async function LibraryPage({
                       <>
                         <Link className="button button-quiet button-small" href={`/edit/${kind}/${file.id}`}>แก้ไข</Link>
                         <form action={changeFileStatus}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={file.id} /><input type="hidden" name="status" value={status === "draft" ? "published" : "draft"} /><button className="button button-secondary button-small" type="submit">{status === "draft" ? "เผยแพร่" : "ทำเป็นร่าง"}</button></form>
-                        <form action={deleteLibraryFile}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={file.id} /><button className="button button-quiet button-small" type="submit">ลบ</button></form>
+                        <form action={deleteLibraryFile}>
+                          <input type="hidden" name="kind" value={kind} />
+                          <input type="hidden" name="id" value={file.id} />
+                          <ConfirmSubmitButton
+                            className="button button-quiet button-small"
+                            message={`ยืนยันการลบไฟล์ “${file.title}” หรือไม่? เมื่อลบแล้วจะกู้คืนไม่ได้`}
+                          >
+                            ลบ
+                          </ConfirmSubmitButton>
+                        </form>
                       </>
                     )}
                   </div>
