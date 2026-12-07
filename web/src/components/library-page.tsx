@@ -118,7 +118,7 @@ export async function LibraryPage({
         <label>ถึงวันที่<input type="date" name="to" defaultValue={to} /></label>
         <button className="button button-secondary" type="submit">ค้นหา</button>
       </form>
-      <div className="batch-toolbar"><BatchDownload kind={kind} /><span className="file-help">เลือกได้สูงสุด 10 ไฟล์ และขนาดรวมไม่เกิน 150 MB</span></div>
+      <div className="batch-toolbar"><BatchDownload kind={kind} /><span className="file-help">ดาวน์โหลด ZIP ได้สูงสุด 10 ไฟล์ และขนาดรวมไม่เกิน 150 MB</span></div>
       {files.length === 0 ? (
         <div className="panel empty-state"><h2>{status === "draft" ? "ยังไม่มีไฟล์แบบร่าง" : "ไม่พบไฟล์ในคลัง"}</h2><p>{status === "draft" ? "ไฟล์ที่บันทึกเป็นแบบร่างจะแสดงที่นี่" : "ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์แรก"}</p><Link className="button button-secondary" href={uploadHref}>{uploadLabel}</Link></div>
       ) : (

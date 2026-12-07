@@ -1,23 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import JSZip from "jszip";
-import { getBatchDownloadLinks } from "@/lib/actions/library";
+import { deleteSelectedLibraryFiles, getBatchDownloadLinks } from "@/lib/actions/library";
 
 export function BatchDownload({ kind }: { kind: "media" | "documents" }) {
-  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const [busyAction, setBusyAction] = useState<"download" | "delete" | null>(null);
   const [message, setMessage] = useState("");
+
+  function selectedFileIds() {
+    return Array.from(document.querySelectorAll<HTMLInputElement>(".batch-file-checkbox:checked"))
+      .map((checkbox) => checkbox.value);
+  }
 
   async function downloadSelected() {
     setMessage("");
-    const selected = Array.from(document.querySelectorAll<HTMLInputElement>(".batch-file-checkbox:checked"));
-    const ids = selected.map((checkbox) => checkbox.value);
+    const ids = selectedFileIds();
     if (ids.length < 1 || ids.length > 10) {
       setMessage("เลือกไฟล์ 1–10 รายการ");
       return;
     }
 
-    setBusy(true);
+    setBusyAction("download");
     try {
       const result = await getBatchDownloadLinks(kind, ids);
       if (result.error || !result.files) throw new Error(result.error ?? "ไม่สามารถเตรียมไฟล์ดาวน์โหลดได้");
@@ -51,14 +57,41 @@ export function BatchDownload({ kind }: { kind: "media" | "documents" }) {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "ดาวน์โหลดไม่สำเร็จ");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function deleteSelected() {
+    setMessage("");
+    const ids = selectedFileIds();
+    if (ids.length < 1 || ids.length > 10) {
+      setMessage("เลือกไฟล์ 1–10 รายการ");
+      return;
+    }
+    if (!window.confirm(`ยืนยันการลบไฟล์ที่เลือก ${ids.length} รายการหรือไม่? เมื่อลบแล้วจะกู้คืนไม่ได้`)) return;
+
+    setBusyAction("delete");
+    try {
+      const result = await deleteSelectedLibraryFiles(kind, ids);
+      if (result.error || !result.deleted) throw new Error(result.error ?? "ไม่สามารถลบไฟล์ที่เลือกได้");
+      document.querySelectorAll<HTMLInputElement>(".batch-file-checkbox:checked")
+        .forEach((checkbox) => { checkbox.checked = false; });
+      setMessage(`ลบไฟล์ ${result.deleted} รายการเรียบร้อยแล้ว`);
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "ลบไฟล์ไม่สำเร็จ");
+    } finally {
+      setBusyAction(null);
     }
   }
 
   return (
     <div className="batch-download">
-      <button className="button button-secondary" type="button" onClick={downloadSelected} disabled={busy}>
-        {busy ? "กำลังเตรียม ZIP…" : "ดาวน์โหลดที่เลือกเป็น ZIP"}
+      <button className="button button-secondary" type="button" onClick={downloadSelected} disabled={busyAction !== null}>
+        {busyAction === "download" ? "กำลังเตรียม ZIP…" : "ดาวน์โหลดที่เลือกเป็น ZIP"}
+      </button>
+      <button className="button button-danger" type="button" onClick={deleteSelected} disabled={busyAction !== null}>
+        {busyAction === "delete" ? "กำลังลบ…" : "ลบไฟล์ที่เลือก"}
       </button>
       {message && <span className="file-help" role="status">{message}</span>}
     </div>

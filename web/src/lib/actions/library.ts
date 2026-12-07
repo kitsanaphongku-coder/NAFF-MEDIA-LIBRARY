@@ -128,6 +128,48 @@ export async function deleteLibraryFile(formData: FormData) {
   redirect(`/${kind}?deleted=1`);
 }
 
+export async function deleteSelectedLibraryFiles(
+  kind: "media" | "documents",
+  ids: string[],
+): Promise<{ deleted?: number; error?: string }> {
+  const profile = await requireProfile();
+  if (
+    (kind !== "media" && kind !== "documents")
+    || !Array.isArray(ids)
+    || ids.length < 1
+    || ids.length > 10
+    || ids.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))
+    || new Set(ids).size !== ids.length
+  ) {
+    return { error: "เลือกไฟล์ 1–10 รายการเพื่อลบ" };
+  }
+
+  const table = kind === "documents" ? "documents" : "media_files";
+  const supabase = await createClient();
+  const { data: files, error: findError } = await supabase
+    .from(table)
+    .select("id, uploaded_by, stored_name")
+    .in("id", ids);
+  if (findError) throw new Error(`โหลดข้อมูลไฟล์ที่จะลบไม่สำเร็จ: ${findError.message}`);
+  if (files.length !== ids.length) return { error: "มีไฟล์ที่ไม่พบหรือไม่สามารถลบได้ กรุณาเลือกใหม่" };
+  if (profile.role !== "admin" && files.some((file) => file.uploaded_by !== profile.id)) {
+    return { error: "ลบได้เฉพาะไฟล์ที่คุณเป็นผู้อัปโหลด" };
+  }
+
+  const { error: storageError } = await supabase.storage
+    .from("library")
+    .remove(files.map((file) => file.stored_name));
+  if (storageError) throw new Error(`ลบไฟล์จากคลังจัดเก็บไม่สำเร็จ: ${storageError.message}`);
+
+  const { data: deletedFiles, error } = await supabase.from(table).delete().in("id", ids).select("id");
+  if (error) throw new Error(`ลบข้อมูลไฟล์ไม่สำเร็จ: ${error.message}`);
+  if (deletedFiles.length !== ids.length) throw new Error("ลบไฟล์จากคลังจัดเก็บแล้ว แต่ลบข้อมูลบางรายการไม่สำเร็จ");
+
+  revalidatePath(`/${kind}`);
+  revalidatePath("/dashboard");
+  return { deleted: deletedFiles.length };
+}
+
 export async function getBatchDownloadLinks(
   kind: "media" | "documents",
   ids: string[],
