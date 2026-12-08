@@ -68,6 +68,7 @@ export function FilePreviewThumbnail({
 
 export function FilePreview({
   fileId,
+  kind,
   signedUrl,
   title,
   originalName,
@@ -77,6 +78,7 @@ export function FilePreview({
   triggerClassName,
 }: {
   fileId: string;
+  kind: "media" | "documents";
   signedUrl: string;
   title: string;
   originalName: string;
@@ -162,7 +164,7 @@ export function FilePreview({
         </div>
         <footer className="file-preview-footer">
           <a className="button button-secondary" href={signedUrl} target="_blank" rel="noreferrer">เปิดไฟล์ต้นฉบับ</a>
-          <a className="button button-primary" href={signedUrl} download={originalName}>ดาวน์โหลด</a>
+          <a className="button button-primary" href={`/api/library/${kind}/${fileId}/download`}>ดาวน์โหลด</a>
         </footer>
       </dialog>
     </>

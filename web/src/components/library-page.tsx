@@ -129,7 +129,7 @@ export async function LibraryPage({
             return (
               <article className="media-card" key={file.id}>
                 <label className="batch-select"><input className="batch-file-checkbox" type="checkbox" value={file.id} /><span>เลือกไฟล์</span></label>
-                <FilePreview fileId={file.id} signedUrl={signedUrl} title={file.title} originalName={file.original_name} mimeType={file.mime_type} fileSize={file.file_size} />
+                <FilePreview fileId={file.id} kind={kind} signedUrl={signedUrl} title={file.title} originalName={file.original_name} mimeType={file.mime_type} fileSize={file.file_size} />
                 <div className="media-card-body">
                   <h2 title={file.title}>{file.title}</h2>
                   {status === "draft" && <span className="draft-badge">แบบร่าง</span>}
@@ -137,7 +137,7 @@ export async function LibraryPage({
                   <p title={file.original_name}>{file.original_name}</p>
                   <div className="media-meta"><span>{(file.file_size / 1048576).toFixed(2)} MB</span><time dateTime={file.created_at}>{new Date(file.created_at).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok" })}</time></div>
                   <div className="media-actions">
-                    <a className="button button-quiet button-small" href={signedUrl} download={file.original_name}>ดาวน์โหลด</a>
+                    <a className="button button-quiet button-small" href={`/api/library/${kind}/${file.id}/download`}>ดาวน์โหลด</a>
                     {canManage(file) && (
                       <>
                         <Link className="button button-quiet button-small" href={`/edit/${kind}/${file.id}`}>แก้ไข</Link>

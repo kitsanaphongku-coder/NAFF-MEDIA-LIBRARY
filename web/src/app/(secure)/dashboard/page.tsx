@@ -501,6 +501,7 @@ export default async function DashboardPage({
               {recentDocuments.map((item) => (
                 <FilePreview
                   fileId={item.id}
+                  kind="documents"
                   signedUrl={item.signedUrl}
                   title={item.title}
                   originalName={item.original_name}
@@ -541,6 +542,7 @@ export default async function DashboardPage({
               {recentMedia.map((item) => (
                 <FilePreview
                   fileId={item.id}
+                  kind="media"
                   signedUrl={item.signedUrl}
                   title={item.title}
                   originalName={item.original_name}
