@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { updateLibraryFile } from "@/lib/actions/library";
+import { EditLibraryFileForm } from "@/components/edit-library-file-form";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, LibraryFile } from "@/lib/types";
@@ -29,18 +28,12 @@ export default async function EditFilePage({
 
   return (
     <>
-      <section className="page-heading"><p className="eyebrow">EDIT LIBRARY FILE</p><h1>แก้ไขข้อมูลไฟล์</h1><p className="muted">ปรับชื่อ รายละเอียด หรือหมวดหมู่ของรายการ</p></section>
-      <form action={updateLibraryFile} className="panel form-panel form-stack">
-        <input type="hidden" name="kind" value={kind} />
-        <input type="hidden" name="id" value={file.id} />
-        <div className="form-grid">
-          <label>ชื่อไฟล์<input name="title" defaultValue={file.title} maxLength={180} required /></label>
-          <label>หมวดหมู่<select name="category_id" defaultValue={file.category_id} required>{categories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}</select></label>
-        </div>
-        <label>รายละเอียด<textarea name="description" rows={4} defaultValue={file.description ?? ""} maxLength={5000} /></label>
-        <p className="file-help">ไฟล์ต้นฉบับ: {file.original_name} · {(file.file_size / 1048576).toFixed(2)} MB</p>
-        <div className="form-actions"><Link className="button button-quiet" href={`/${kind}`}>ยกเลิก</Link><button className="button button-primary" type="submit">บันทึกการแก้ไข</button></div>
-      </form>
+      <section className="page-heading"><p className="eyebrow">EDIT LIBRARY FILE</p><h1>แก้ไขข้อมูลไฟล์</h1><p className="muted">ปรับชื่อ รายละเอียด หมวดหมู่ หรือเปลี่ยนไฟล์ต้นฉบับ</p></section>
+      <EditLibraryFileForm
+        kind={kind}
+        file={file}
+        categories={categories.map(({ id: categoryId, name }) => ({ id: categoryId, name }))}
+      />
     </>
   );
 }

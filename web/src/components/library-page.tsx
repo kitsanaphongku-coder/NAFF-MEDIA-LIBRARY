@@ -26,7 +26,7 @@ export async function LibraryPage({
 }: {
   kind: LibraryKind;
   profile: Profile;
-  searchParams: Promise<{ q?: string; category?: string; status?: string; from?: string; to?: string; page?: string; saved?: string; deleted?: string; error?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; status?: string; from?: string; to?: string; page?: string; saved?: string; deleted?: string; error?: string; warning?: string }>;
 }) {
   const params = await searchParams;
   const status = params.status === "draft" ? "draft" : "published";
@@ -104,6 +104,7 @@ export async function LibraryPage({
     <>
       <section className="page-heading heading-row"><div><p className="eyebrow">{kind === "media" ? "MEDIA LIBRARY" : "DOCUMENT LIBRARY"}</p><h1>{title}</h1><p className="muted">ค้นหา ดูตัวอย่าง และจัดการไฟล์ในคลัง</p></div><Link className="button button-primary" href={uploadHref}>＋ {uploadLabel}</Link></section>
       {params.error && <div className="alert alert-error" role="alert">{params.error}</div>}
+      {params.warning && <div className="alert alert-info" role="status">{params.warning}</div>}
       {params.deleted && <div className="alert alert-success" role="status">ลบไฟล์เรียบร้อยแล้ว</div>}
       {params.saved && <div className="alert alert-success" role="status">บันทึกเรียบร้อยแล้ว</div>}
       <div className="library-tabs">
