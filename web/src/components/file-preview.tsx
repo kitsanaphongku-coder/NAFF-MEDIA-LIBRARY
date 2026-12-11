@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { DocxFilePreview } from "@/components/docx-file-preview";
 import { PptxFilePreview } from "@/components/pptx-file-preview";
 import { SpreadsheetPreview } from "@/components/spreadsheet-preview";
@@ -11,12 +11,14 @@ import { XlsxFilePreview } from "@/components/xlsx-file-preview";
 
 export function FilePreviewThumbnail({
   signedUrl,
+  videoUrl,
   originalName,
   mimeType,
   fileSize,
   className = "",
 }: {
   signedUrl: string;
+  videoUrl?: string;
   originalName: string;
   mimeType: string;
   fileSize: number;
@@ -34,7 +36,7 @@ export function FilePreviewThumbnail({
         <Image src={signedUrl} alt="" width={600} height={400} unoptimized />
       ) : mimeType.startsWith("video/") ? (
         <video
-          src={signedUrl}
+          src={videoUrl ?? signedUrl}
           muted
           playsInline
           preload="metadata"
@@ -88,10 +90,21 @@ export function FilePreview({
   triggerClassName?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [videoPreviewError, setVideoPreviewError] = useState(false);
+  const [videoRetryKey, setVideoRetryKey] = useState(0);
   const image = mimeType.startsWith("image/");
   const video = mimeType.startsWith("video/");
   const pdf = mimeType === "application/pdf";
   const extension = originalName.split(".").pop()?.toLowerCase() ?? "";
+  const videoUrl = `/api/library/${kind}/${fileId}/preview`;
+
+  function openPreview() {
+    dialogRef.current?.showModal();
+  }
+
+  function closePreview() {
+    dialogRef.current?.close();
+  }
 
   return (
     <>
@@ -100,17 +113,18 @@ export function FilePreview({
         role="button"
         tabIndex={0}
         aria-label={`ดูตัวอย่าง ${originalName}`}
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={openPreview}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            dialogRef.current?.showModal();
+            openPreview();
           }
         }}
       >
         {triggerContent ?? (
           <FilePreviewThumbnail
             signedUrl={signedUrl}
+            videoUrl={videoUrl}
             originalName={originalName}
             mimeType={mimeType}
             fileSize={fileSize}
@@ -134,7 +148,7 @@ export function FilePreview({
             className="file-preview-close"
             type="button"
             aria-label="ปิดตัวอย่าง"
-            onClick={() => dialogRef.current?.close()}
+            onClick={closePreview}
           >
             ×
           </button>
@@ -143,7 +157,20 @@ export function FilePreview({
           {image ? (
             <Image src={signedUrl} alt={title} width={1200} height={900} unoptimized />
           ) : video ? (
-            <video src={signedUrl} controls preload="metadata" />
+            videoPreviewError ? (
+              <div className="alert alert-error" role="alert">
+                <p>โหลดวิดีโอไม่ได้ กรุณาตรวจสอบการเชื่อมต่อหรือเข้าสู่ระบบใหม่</p>
+                <button className="button button-secondary" type="button" onClick={() => { setVideoPreviewError(false); setVideoRetryKey((key) => key + 1); }}>ลองโหลดวิดีโออีกครั้ง</button>
+              </div>
+            ) : (
+              <video
+                key={videoRetryKey}
+                src={videoUrl}
+                controls
+                preload="metadata"
+                onError={() => setVideoPreviewError(true)}
+              />
+            )
           ) : pdf ? (
             <iframe src={signedUrl} title={`ตัวอย่าง ${originalName}`} />
           ) : ["xls", "xlsx"].includes(extension) ? (
@@ -163,7 +190,12 @@ export function FilePreview({
           )}
         </div>
         <footer className="file-preview-footer">
-          <a className="button button-secondary" href={signedUrl} target="_blank" rel="noreferrer">เปิดไฟล์ต้นฉบับ</a>
+          <a
+            className="button button-secondary"
+            href={video ? videoUrl : signedUrl}
+            target="_blank"
+            rel="noreferrer"
+          >เปิดไฟล์ต้นฉบับ</a>
           <a className="button button-primary" href={`/api/library/${kind}/${fileId}/download`}>ดาวน์โหลด</a>
         </footer>
       </dialog>

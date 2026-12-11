@@ -553,6 +553,7 @@ export default async function DashboardPage({
                     <>
                       <FilePreviewThumbnail
                         signedUrl={item.signedUrl}
+                        videoUrl={`/api/library/media/${item.id}/preview`}
                         originalName={item.original_name}
                         mimeType={item.mime_type}
                         fileSize={item.file_size}
